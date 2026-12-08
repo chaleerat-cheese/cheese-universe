@@ -1,0 +1,12 @@
+{
+  "name": "@universe/eslint-config",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": { ".": "./index.mjs" },
+  "dependencies": {
+    "@eslint/js": "9.22.0",
+    "eslint": "9.22.0",
+    "typescript-eslint": "8.26.0"
+  }
+}

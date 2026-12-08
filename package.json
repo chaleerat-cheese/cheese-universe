@@ -1,0 +1,17 @@
+{
+  "name": "cheese-universe",
+  "private": true,
+  "packageManager": "pnpm@10.12.4",
+  "engines": { "node": ">=20.18.0" },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "format": "prettier --write .",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck"
+  },
+  "devDependencies": {
+    "prettier": "3.5.3",
+    "turbo": "2.5.3"
+  }
+}
