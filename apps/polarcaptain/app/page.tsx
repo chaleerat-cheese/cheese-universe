@@ -336,14 +336,20 @@ export default function PolarCaptainPage() {
 
   const saveImage = () => {
     if (!result) return;
+
+    const isMobileDevice =
+      navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
+
+    if (isMobileDevice) {
+      const imageTab = window.open(result, '_blank', 'noopener,noreferrer');
+      if (!imageTab) window.location.href = result;
+      return;
+    }
+
     const link = document.createElement('a');
     link.href = result;
     link.download = 'polarcaptain-christmas-2026.png';
     link.click();
-    window.setTimeout(
-      () => window.open(result, '_blank', 'noopener,noreferrer'),
-      300,
-    );
   };
 
   const isBusy =
