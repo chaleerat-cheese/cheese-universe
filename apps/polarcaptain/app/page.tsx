@@ -334,15 +334,30 @@ export default function PolarCaptainPage() {
     [cancelTimers, closeCamera],
   );
 
-  const saveImage = () => {
+  const saveImage = async () => {
     if (!result) return;
 
     const isMobileDevice =
       navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
 
     if (isMobileDevice) {
-      const imageTab = window.open(result, '_blank', 'noopener,noreferrer');
-      if (!imageTab) window.location.href = result;
+      const imageTab = window.open('about:blank', '_blank');
+
+      try {
+        const response = await fetch(result);
+        const imageBlob = await response.blob();
+        const imageUrl = URL.createObjectURL(imageBlob);
+
+        if (imageTab) {
+          imageTab.location.href = imageUrl;
+          window.setTimeout(() => URL.revokeObjectURL(imageUrl), 5 * 60 * 1000);
+        } else {
+          window.location.href = imageUrl;
+        }
+      } catch {
+        imageTab?.close();
+        window.location.href = result;
+      }
       return;
     }
 
