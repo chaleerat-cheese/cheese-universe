@@ -430,7 +430,7 @@ export default function PolarCaptainPage() {
             </div>
             <div className="flex flex-wrap justify-center gap-3">
               <button
-                className="doodle-button doodle-button--dark px-6 py-3 font-bold"
+                className="desktop-save-button doodle-button doodle-button--dark px-6 py-3 font-bold"
                 onClick={saveImage}
                 type="button"
               >
@@ -460,6 +460,9 @@ export default function PolarCaptainPage() {
                 ถ่ายใหม่
               </button>
             </div>
+            <p className="mobile-save-hint" role="note">
+              กดค้างที่รูปเพื่อบันทึกลงเครื่อง
+            </p>
           </div>
         ) : phase === 'review' ? (
           <div className="w-full max-w-3xl">
