@@ -154,6 +154,7 @@ export default function PolarCaptainPage() {
   const [capturedPhotos, setCapturedPhotos] = useState<string[]>([]);
   const [selectedFilter, setSelectedFilter] = useState<PhotoFilter>('normal');
   const [error, setError] = useState<string | null>(null);
+  const [showMobileSaveGuide, setShowMobileSaveGuide] = useState(false);
 
   const cancelTimers = useCallback(() => {
     timersRef.current.forEach((timer) => window.clearTimeout(timer));
@@ -177,6 +178,7 @@ export default function PolarCaptainPage() {
     setCapturedPhotos([]);
     setSelectedFilter('normal');
     setError(null);
+    setShowMobileSaveGuide(false);
   }, [cancelTimers, closeCamera]);
 
   const startSession = useCallback(async () => {
@@ -334,30 +336,14 @@ export default function PolarCaptainPage() {
     [cancelTimers, closeCamera],
   );
 
-  const saveImage = async () => {
+  const saveImage = () => {
     if (!result) return;
 
     const isMobileDevice =
       navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
 
     if (isMobileDevice) {
-      const imageTab = window.open('about:blank', '_blank');
-
-      try {
-        const response = await fetch(result);
-        const imageBlob = await response.blob();
-        const imageUrl = URL.createObjectURL(imageBlob);
-
-        if (imageTab) {
-          imageTab.location.href = imageUrl;
-          window.setTimeout(() => URL.revokeObjectURL(imageUrl), 5 * 60 * 1000);
-        } else {
-          window.location.href = imageUrl;
-        }
-      } catch {
-        imageTab?.close();
-        window.location.href = result;
-      }
+      setShowMobileSaveGuide(true);
       return;
     }
 
@@ -401,7 +387,8 @@ export default function PolarCaptainPage() {
         id="photobooth"
       >
         {phase === 'result' && result ? (
-          <div className="flex w-full max-w-sm flex-col items-center gap-5">
+          <>
+            <div className="flex w-full max-w-sm flex-col items-center gap-5">
             <div className="doodle-card overflow-hidden bg-white p-3">
               <img
                 className="max-h-[65vh] w-full"
@@ -430,7 +417,7 @@ export default function PolarCaptainPage() {
             </div>
             <div className="flex flex-wrap justify-center gap-3">
               <button
-                className="desktop-save-button doodle-button doodle-button--dark px-6 py-3 font-bold"
+                className="doodle-button doodle-button--dark px-6 py-3 font-bold"
                 onClick={saveImage}
                 type="button"
               >
@@ -460,10 +447,35 @@ export default function PolarCaptainPage() {
                 ถ่ายใหม่
               </button>
             </div>
-            <p className="mobile-save-hint" role="note">
-              กดค้างที่รูปเพื่อบันทึกลงเครื่อง
-            </p>
-          </div>
+            </div>
+            {showMobileSaveGuide && (
+            <div
+              aria-labelledby="mobile-save-guide-title"
+              aria-modal="true"
+              className="mobile-save-dialog"
+              role="dialog"
+            >
+              <div className="mobile-save-dialog__card">
+                <p className="doodle-label text-sm font-bold uppercase tracking-[0.2em]">
+                  บันทึกรูปภาพ
+                </p>
+                <h2 className="mt-3 text-2xl font-black" id="mobile-save-guide-title">
+                  กดค้างที่รูปเพื่อเซฟ
+                </h2>
+                <p className="mt-3 text-sm leading-7 text-[#795f52]">
+                  กดค้างบนรูป Photo Strip ด้านบน แล้วเลือก “บันทึกรูปภาพ” หรือ “ดาวน์โหลดรูปภาพ”
+                </p>
+                <button
+                  className="doodle-button doodle-button--dark mt-5 px-6 py-3 font-bold"
+                  onClick={() => setShowMobileSaveGuide(false)}
+                  type="button"
+                >
+                  เข้าใจแล้ว
+                </button>
+              </div>
+            </div>
+            )}
+          </>
         ) : phase === 'review' ? (
           <div className="w-full max-w-3xl">
             <div className="mb-6 text-center">
