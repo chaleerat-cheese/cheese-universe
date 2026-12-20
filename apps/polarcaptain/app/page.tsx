@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   captureVideoFrame,
   openCamera,
@@ -24,6 +25,129 @@ type Phase =
   | 'error';
 type Language = 'th' | 'en';
 const PHOTO_COUNT = CHRISTMAS_FRAME.slots.length;
+const COPY = {
+  th: {
+    languageLabel: 'เลือกภาษา',
+    thaiLabel: 'ภาษาไทย',
+    englishLabel: 'ภาษาอังกฤษ',
+    village: 'หน้าแรก',
+    photobooth: 'Photobooth',
+    about: 'เกี่ยวกับ',
+    giveaway: 'ของขวัญ',
+    heroKicker: 'PolarCaptain Village',
+    heroTitle: 'ช่วงเวลาคริสต์มาสของเรา',
+    heroDescription: 'เลือกกิจกรรมที่อยากทำ แล้วเก็บความทรงจำเล็ก ๆ กลับบ้าน',
+    featureSelectionTitle: 'เลือกฟีเจอร์ที่อยากเล่น',
+    christmasTopAlt: 'ภาพตกแต่งคริสต์มาสของ PolarCaptain',
+    letterTitle: 'เขียนจดหมายถึงซานต้า',
+    letterDescription: 'เขียนคำอวยพรและความฝันน่ารัก ๆ ส่งตรงถึงซานต้า',
+    photoCardTitle: 'Christmas Photobooth',
+    photoCardDescription: 'ถ่ายรูปสนุก ๆ 4 ใบ แล้วเก็บเป็น photo strip กลับบ้าน',
+    openFunction: 'เปิดฟังก์ชัน',
+    photoboothPageTitle: 'Christmas Photobooth',
+    photoboothPageDescription: 'พร้อมสร้าง photo strip ของคุณแล้วหรือยัง?',
+    startPhotobooth: 'เริ่มถ่ายรูป',
+    boothAlt: 'ตู้ถ่ายรูป PolarCaptain',
+    photoStripAlt: 'โฟโต้สตริปคริสต์มาส',
+    chooseTone: 'เลือกโทนสี',
+    filterLabel: 'ตัวเลือกฟิลเตอร์รูปภาพ',
+    filters: { normal: 'สีปกติ', grayscale: 'ขาวดำ', sepia: 'ซีเปีย' },
+    saveImage: 'บันทึกรูป',
+    backToPhotos: 'กลับไปดูรูป',
+    retakeAll: 'ถ่ายใหม่',
+    saveGuideLabel: 'บันทึกรูปภาพ',
+    saveGuideTitle: 'กดค้างที่รูปเพื่อเซฟ',
+    saveGuideText: 'กดค้างบนรูป Photo Strip ด้านบน แล้วเลือก “บันทึกรูปภาพ” หรือ “ดาวน์โหลดรูปภาพ”',
+    understood: 'เข้าใจแล้ว',
+    reviewTitle: 'ตรวจรูปก่อนรวม',
+    reviewDescription: 'ถ้าชอบรูปไหนแล้ว กดรวมรูปได้เลย หรือถ่ายใหม่เฉพาะใบนั้น',
+    photoNumber: (number: number) => `รูปที่ ${number}`,
+    retakePhoto: (number: number) => `ถ่ายรูปที่ ${number} ใหม่`,
+    combinePhotos: 'รวมรูปและดูผล',
+    retakeAllPhotos: 'ถ่ายใหม่ทั้งหมด',
+    startPrompt: 'กด Start เพื่อถ่ายรูปที่ 1',
+    nextPrompt: (current: number, next: number) => `รูปที่ ${current} พร้อมแล้ว กด Start เพื่อถ่ายรูปที่ ${next}`,
+    requestingCamera: 'กำลังขอสิทธิ์ใช้กล้อง...',
+    preparingRetake: (number: number) => `กำลังเตรียมถ่ายรูปที่ ${number} ใหม่...`,
+    photoProgress: (current: number, total: number) => `รูปที่ ${current} / ${total}`,
+    retry: 'ลองใหม่',
+    busyTaking: (number: number, total: number) => `กำลังถ่ายรูป ${number}/${total}`,
+    start: 'Start',
+    startNext: (number: number) => `Start รูปที่ ${number}`,
+    uploadPhotos: 'อัปโหลดรูป',
+    uploadPhoto: (number: number) => `อัปโหลดรูปที่ ${number} ใหม่`,
+    uploadHint: 'รูปจะถูกครอปให้พอดีช่องโดยไม่ยืดหรือบีบภาพ',
+    capturedPhotos: 'รูปที่ถ่ายแล้ว',
+    browserOnly: 'รูปจะถูกประมวลผลใน browser เท่านั้น และจะไม่ถูกอัปโหลด',
+    cameraPreviewMissing: 'ไม่พบ video preview',
+    slotMissing: 'ไม่พบตำแหน่ง photo slot',
+    genericError: 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง',
+  },
+  en: {
+    languageLabel: 'Choose language',
+    thaiLabel: 'Thai',
+    englishLabel: 'English',
+    village: 'Village',
+    photobooth: 'Photobooth',
+    about: 'About',
+    giveaway: 'Giveaway',
+    heroKicker: 'PolarCaptain Village',
+    heroTitle: 'Christmas moments made for you',
+    heroDescription: 'Choose a little activity and take a memory home with you.',
+    featureSelectionTitle: 'Choose a feature',
+    christmasTopAlt: 'PolarCaptain Christmas artwork',
+    letterTitle: 'Write a letter to Santa',
+    letterDescription: 'Write a sweet wish or dream and send it to Santa.',
+    photoCardTitle: 'Christmas Photobooth',
+    photoCardDescription: 'Take 4 fun photos and bring home your own photo strip.',
+    openFunction: 'Open feature',
+    photoboothPageTitle: 'Christmas Photobooth',
+    photoboothPageDescription: 'Ready to create your own photo strip?',
+    startPhotobooth: 'Start taking photos',
+    boothAlt: 'PolarCaptain photobooth',
+    photoStripAlt: 'Christmas photo strip',
+    chooseTone: 'Choose a color tone',
+    filterLabel: 'Photo filter options',
+    filters: { normal: 'Original', grayscale: 'Black & white', sepia: 'Sepia' },
+    saveImage: 'Save image',
+    backToPhotos: 'Back to photos',
+    retakeAll: 'Retake',
+    saveGuideLabel: 'Save image',
+    saveGuideTitle: 'Press and hold the image to save',
+    saveGuideText: 'Press and hold the Photo Strip above, then choose “Save Image” or “Download Image”.',
+    understood: 'Got it',
+    reviewTitle: 'Review your photos',
+    reviewDescription: 'Combine them when you are ready, or retake one photo at a time.',
+    photoNumber: (number: number) => `Photo ${number}`,
+    retakePhoto: (number: number) => `Retake photo ${number}`,
+    combinePhotos: 'Combine photos',
+    retakeAllPhotos: 'Retake all photos',
+    startPrompt: 'Press Start to take photo 1',
+    nextPrompt: (current: number, next: number) => `Photo ${current} is ready. Press Start to take photo ${next}`,
+    requestingCamera: 'Requesting camera access...',
+    preparingRetake: (number: number) => `Preparing to retake photo ${number}...`,
+    photoProgress: (current: number, total: number) => `Photo ${current} / ${total}`,
+    retry: 'Try again',
+    busyTaking: (number: number, total: number) => `Taking photo ${number}/${total}`,
+    start: 'Start',
+    startNext: (number: number) => `Start photo ${number}`,
+    uploadPhotos: 'Upload photos',
+    uploadPhoto: (number: number) => `Upload photo ${number} again`,
+    uploadHint: 'Images are cropped to fit the photo strip without stretching.',
+    capturedPhotos: 'Captured photos',
+    browserOnly: 'Photos are processed in your browser only and are never uploaded.',
+    cameraPreviewMissing: 'Camera preview was not found.',
+    slotMissing: 'Photo slot was not found.',
+    genericError: 'Something went wrong. Please try again.',
+  },
+} as const;
+
+function translateError(message: string, copy: (typeof COPY)[Language]): string {
+  if (message.includes('video preview')) return copy.cameraPreviewMissing;
+  if (message.includes('photo slot')) return copy.slotMissing;
+  return copy.genericError;
+}
+
 const SNOWFLAKES = Array.from({ length: 28 }, (_, index) => ({
   id: index,
   left: `${(index * 37) % 101}%`,
@@ -83,10 +207,12 @@ function LanguageSwitcher({
   language: Language;
   onChange: (language: Language) => void;
 }) {
+  const copy = COPY[language];
+
   return (
-    <div className="language-switcher" aria-label="เลือกภาษา" role="group">
+    <div className="language-switcher" aria-label={copy.languageLabel} role="group">
       <button
-        aria-label="ภาษาไทย"
+        aria-label={copy.thaiLabel}
         aria-pressed={language === 'th'}
         className={`language-switcher__button ${language === 'th' ? 'language-switcher__button--active' : ''}`}
         onClick={() => onChange('th')}
@@ -95,7 +221,7 @@ function LanguageSwitcher({
         <span aria-hidden="true">🇹🇭</span> TH
       </button>
       <button
-        aria-label="English"
+        aria-label={copy.englishLabel}
         aria-pressed={language === 'en'}
         className={`language-switcher__button ${language === 'en' ? 'language-switcher__button--active' : ''}`}
         onClick={() => onChange('en')}
@@ -107,23 +233,90 @@ function LanguageSwitcher({
   );
 }
 
-function HeroPhotoBooth() {
+function HeroPhotoBooth({ language }: { language: Language }) {
+  const copy = COPY[language];
+
   return (
-    <section className="hero-section" id="village" aria-labelledby="hero-title">
-      <div className="hero-copy">
-        {/* <p className="doodle-label text-sm font-bold uppercase tracking-[0.3em]">PolarCaptain Village</p> */}
+    <div className='pt-4'>
+    <section className="hero-section hero-section--functions" id="village" aria-labelledby="hero-title">
+      {/* <img
+        className="christmastop-art"
+        src="/christmastop.JPG"
+        alt={copy.christmasTopAlt}
+      /> */}
+      <div className="hero-copy hero-copy--centered">
+        <p className="doodle-label text-sm font-bold uppercase tracking-[0.3em]">
+          {copy.heroKicker}
+        </p>
         <h1
           className="photobooth-title mt-3 text-4xl font-black tracking-tight sm:text-6xl"
           id="hero-title"
         >
-          Christmas Photobooth <span aria-hidden="true">🎄</span>
+          {copy.heroTitle} <span aria-hidden="true">🎄</span>
         </h1>
         <p className="hero-copy__description mt-4 max-w-xl text-base text-[#795f52] sm:text-lg">
-          ถ่ายรูปสนุก ๆ 4 ใบ แล้วเก็บเป็น photo strip กลับบ้าน
+          {copy.heroDescription}
         </p>
       </div>
 
-      <div className="hero-stage">
+      <section className="feature-selection-section" aria-labelledby="feature-selection-title">
+        <h2 className="feature-selection-title" id="feature-selection-title">
+          {copy.featureSelectionTitle}
+        </h2>
+        <div className="function-card-grid">
+
+        <a className="function-card function-card--photobooth" href="/photobooth">
+          <img
+            className="function-card-photobooth__icon function-card-photobooth__icon--image"
+            src="/photoboothiconpic.PNG"
+            alt={copy.photoCardTitle}
+          />
+          <div className="function-card__body">
+            {/* <p className="function-card__eyebrow">PolarCaptain Studio</p> */}
+            <h2>{copy.photoCardTitle}</h2>
+            <p>{copy.photoCardDescription}</p>
+          </div>
+          <span className="function-card__arrow" aria-hidden="true">↗</span>
+        </a>
+        <a className="function-card function-card--letter" href="/letter">
+          <img
+            className="function-card__icon function-card__icon--image"
+            src="/christmasletter.PNG"
+            alt=""
+            aria-hidden="true"
+          />
+          <div className="function-card__body">
+            
+            <h2>{copy.letterTitle}</h2>
+            <p>{copy.letterDescription}</p>
+          </div>
+          <span className="function-card__arrow" aria-hidden="true">↗</span>
+        </a>
+
+        </div>
+      </section>
+    </section>
+    </div>
+  );
+}
+
+function PhotoboothHero({ language }: { language: Language }) {
+  const copy = COPY[language];
+
+  return (
+    <section className="photobooth-hero" aria-labelledby="photobooth-hero-title">
+      <div className="hero-copy hero-copy--centered">
+        {/* <p className="doodle-label text-sm font-bold uppercase tracking-[0.3em]">
+          PolarCaptain Studio
+        </p> */}
+        <h1 className="photobooth-title mt-3 text-4xl font-black tracking-tight sm:text-6xl" id="photobooth-hero-title">
+          {copy.photoboothPageTitle} <span aria-hidden="true">🎄</span>
+        </h1>
+        <p className="hero-copy__description mt-4 text-base text-[#795f52] sm:text-lg">
+          {copy.photoboothPageDescription}
+        </p>
+      </div>
+      <div className="hero-stage hero-stage--centered">
         <div
           className="hero-visual"
           style={
@@ -139,26 +332,78 @@ function HeroPhotoBooth() {
             <img className="hero-photo" src="/preview.png" alt="" />
           </div>
           <span aria-hidden="true" className="hero-print-lip" />
-          <img
-            className="hero-booth"
-            src="/photobooth.png"
-            alt="ตู้ถ่ายรูป PolarCaptain"
-          />
+          <img className="hero-booth" src="/photobooth.png" alt={copy.boothAlt} />
         </div>
-        <div className="hero-cta-wrap">
-          <a
-            className="doodle-button doodle-button--dark hero-copy__cta mt-5 inline-flex px-7 py-3 font-bold"
-            href="#photobooth"
-          >
-            <span className="doodle-icon" aria-hidden="true">
-              ✦
-            </span>
-            เริ่มถ่ายรูป
-          </a>
-        </div>
+        <a className="doodle-button doodle-button--dark hero-copy__cta mt-5 inline-flex px-7 py-3 font-bold" href="#photobooth-camera">
+          <span className="doodle-icon" aria-hidden="true">✦</span>
+          {copy.startPhotobooth}
+        </a>
       </div>
     </section>
   );
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Unable to read image'));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Unable to read image'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadImageFromDataUrl(source: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Unable to load image'));
+    image.src = source;
+  });
+}
+
+async function cropFileToSize(
+  file: File,
+  targetWidth: number,
+  targetHeight: number,
+): Promise<string> {
+  const source = await readFileAsDataUrl(file);
+  const image = await loadImageFromDataUrl(source);
+  const targetRatio = targetWidth / targetHeight;
+  const sourceRatio = image.naturalWidth / image.naturalHeight;
+  let sourceWidth = image.naturalWidth;
+  let sourceHeight = image.naturalHeight;
+  let sourceX = 0;
+  let sourceY = 0;
+
+  if (sourceRatio > targetRatio) {
+    sourceWidth = image.naturalHeight * targetRatio;
+    sourceX = (image.naturalWidth - sourceWidth) / 2;
+  } else {
+    sourceHeight = image.naturalWidth / targetRatio;
+    sourceY = (image.naturalHeight - sourceHeight) / 2;
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Unable to create image canvas');
+
+  context.drawImage(
+    image,
+    sourceX,
+    sourceY,
+    sourceWidth,
+    sourceHeight,
+    0,
+    0,
+    targetWidth,
+    targetHeight,
+  );
+  return canvas.toDataURL('image/jpeg', 0.92);
 }
 
 function wait(
@@ -175,7 +420,10 @@ function wait(
 }
 
 export default function PolarCaptainPage() {
+  const pathname = usePathname();
+  const isPhotoboothPage = pathname === '/photobooth';
   const videoRef = useRef<HTMLVideoElement>(null);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timersRef = useRef<Set<number>>(new Set());
   const sessionRef = useRef(0);
@@ -187,7 +435,15 @@ export default function PolarCaptainPage() {
   const [selectedFilter, setSelectedFilter] = useState<PhotoFilter>('normal');
   const [error, setError] = useState<string | null>(null);
   const [showMobileSaveGuide, setShowMobileSaveGuide] = useState(false);
+  const [uploadTargetIndex, setUploadTargetIndex] = useState<number | null>(null);
   const [language, setLanguage] = useState<Language>('th');
+  const copy = COPY[language];
+
+  const openUploadPicker = (targetIndex: number | null = null) => {
+    setUploadTargetIndex(targetIndex);
+    window.alert(copy.uploadHint);
+    uploadInputRef.current?.click();
+  };
 
   const cancelTimers = useCallback(() => {
     timersRef.current.forEach((timer) => window.clearTimeout(timer));
@@ -271,12 +527,12 @@ export default function PolarCaptainPage() {
       if (sessionRef.current !== sessionId) return;
       setError(
         caught instanceof Error
-          ? caught.message
-          : 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง',
+        ? translateError(caught.message, copy)
+          : copy.genericError,
       );
       setPhase('error');
     }
-  }, [cancelTimers, capturedPhotos, closeCamera, phase]);
+  }, [cancelTimers, capturedPhotos, closeCamera, copy, phase]);
 
   const retakePhoto = async (photoIndex: number) => {
     if (isBusy || photoIndex < 0 || photoIndex >= PHOTO_COUNT) return;
@@ -326,8 +582,8 @@ export default function PolarCaptainPage() {
       if (sessionRef.current !== sessionId) return;
       setError(
         caught instanceof Error
-          ? caught.message
-          : 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง',
+        ? translateError(caught.message, copy)
+          : copy.genericError,
       );
       setPhase('error');
     }
@@ -358,6 +614,52 @@ export default function PolarCaptainPage() {
       filter,
     );
     setResult(composed);
+  };
+
+  const handlePhotoUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const targetIndex = uploadTargetIndex;
+    const files = Array.from(event.target.files ?? []).slice(
+      0,
+      targetIndex === null ? PHOTO_COUNT - capturedPhotos.length : 1,
+    );
+    event.target.value = '';
+    setUploadTargetIndex(null);
+    if (files.length === 0) return;
+
+    try {
+      if (targetIndex !== null) {
+        const slot = CHRISTMAS_FRAME.slots[targetIndex];
+        const file = files[0];
+        if (!slot || !file) throw new Error('Photo slot was not found.');
+        const replacement = await cropFileToSize(file, slot.width, slot.height);
+        setError(null);
+        setCapturedPhotos((photos) => {
+          const nextPhotos = [...photos];
+          nextPhotos[targetIndex] = replacement;
+          return nextPhotos;
+        });
+        setPhase('review');
+        return;
+      }
+
+      const uploadedPhotos = await Promise.all(
+        files.map((file, index) => {
+          const slot = CHRISTMAS_FRAME.slots[capturedPhotos.length + index];
+          if (!slot) throw new Error('Photo slot was not found.');
+          return cropFileToSize(file, slot.width, slot.height);
+        }),
+      );
+      const nextPhotos = [...capturedPhotos, ...uploadedPhotos];
+      setError(null);
+      setCapturedPhotos(nextPhotos);
+      setPhotoNumber(nextPhotos.length + 1);
+      setPhase(nextPhotos.length === PHOTO_COUNT ? 'review' : 'idle');
+    } catch {
+      setError(copy.genericError);
+      setPhase('error');
+    }
   };
 
   useEffect(
@@ -391,7 +693,7 @@ export default function PolarCaptainPage() {
 
   return (
     <main
-      className={`min-h-screen px-4 py-8 sm:px-8 ${phase === 'review' ? 'review-stage' : ''}`}
+      className={`${isPhotoboothPage ? 'photobooth-page' : 'landing-page'} min-h-screen px-4 py-8 sm:px-8 ${phase === 'review' ? 'review-stage' : ''}`}
     >
       {phase === 'review' && <Snowfall />}
       <header
@@ -400,28 +702,44 @@ export default function PolarCaptainPage() {
         aria-label="Main navigation"
       >
         <a className="site-nav__brand" href="#top">
-          PolarCaptain ✦
+          PolarCaptain 🧸
         </a>
         <div className="site-nav__actions">
           <nav className="site-nav__links" aria-label="Primary">
-            <a className="site-nav__link" href="#village">
-              Village
+            <a className="site-nav__link" href="/">
+              {copy.village}
             </a>
-            <a className="site-nav__link" href="#photobooth">
-              Photobooth
+            <a className="site-nav__link" href="/photobooth">
+              {copy.photobooth}
+            </a>
+            <a className="site-nav__link" href="/giveaway">
+              {copy.giveaway}
             </a>
             <a className="site-nav__link" href="#about">
-              About
+              {copy.about}
             </a>
+
           </nav>
           <LanguageSwitcher language={language} onChange={setLanguage} />
         </div>
       </header>
-      <HeroPhotoBooth />
-      <section
+      {isPhotoboothPage ? (
+        <PhotoboothHero language={language} />
+      ) : (
+        <HeroPhotoBooth language={language} />
+      )}
+      {isPhotoboothPage && <section
         className="photobooth-section relative z-10 mx-auto flex min-h-[calc(100vh-9rem)] max-w-5xl flex-col items-center justify-center"
-        id="photobooth"
+        id="photobooth-camera"
       >
+        <input
+          ref={uploadInputRef}
+          accept="image/*"
+          className="sr-only"
+          multiple
+          onChange={handlePhotoUpload}
+          type="file"
+        />
         {phase === 'result' && result ? (
           <>
             <div className="flex w-full max-w-sm flex-col items-center gap-5">
@@ -429,15 +747,15 @@ export default function PolarCaptainPage() {
               <img
                 className="max-h-[65vh] w-full"
                 src={result}
-                alt="Christmas photo strip"
+                alt={copy.photoStripAlt}
               />
             </div>
             <div className="text-center">
-              <p className="mb-3 text-sm font-bold">เลือกโทนสี</p>
+              <p className="mb-3 text-sm font-bold">{copy.chooseTone}</p>
               <div
                 className="flex flex-wrap justify-center gap-2"
                 role="group"
-                aria-label="ตัวเลือกฟิลเตอร์รูปภาพ"
+                aria-label={copy.filterLabel}
               >
                 {PHOTO_FILTERS.map((filter) => (
                   <button
@@ -446,7 +764,7 @@ export default function PolarCaptainPage() {
                     onClick={() => void selectFilter(filter.id)}
                     type="button"
                   >
-                    {filter.label}
+                    {copy.filters[filter.id]}
                   </button>
                 ))}
               </div>
@@ -460,7 +778,7 @@ export default function PolarCaptainPage() {
                 <span className="doodle-icon" aria-hidden="true">
                   ↓
                 </span>
-                บันทึกรูป
+                {copy.saveImage}
               </button>
               <button
                 className="doodle-button px-6 py-3 font-bold"
@@ -470,7 +788,7 @@ export default function PolarCaptainPage() {
                 <span className="doodle-icon" aria-hidden="true">
                   ←
                 </span>
-                กลับไปดูรูป
+                {copy.backToPhotos}
               </button>
               <button
                 className="doodle-button px-6 py-3 font-bold"
@@ -480,7 +798,7 @@ export default function PolarCaptainPage() {
                 <span className="doodle-icon" aria-hidden="true">
                   ↻
                 </span>
-                ถ่ายใหม่
+                {copy.retakeAll}
               </button>
             </div>
             </div>
@@ -493,20 +811,20 @@ export default function PolarCaptainPage() {
             >
               <div className="mobile-save-dialog__card">
                 <p className="doodle-label text-sm font-bold uppercase tracking-[0.2em]">
-                  บันทึกรูปภาพ
+                  {copy.saveGuideLabel}
                 </p>
                 <h2 className="mt-3 text-2xl font-black" id="mobile-save-guide-title">
-                  กดค้างที่รูปเพื่อเซฟ
+                  {copy.saveGuideTitle}
                 </h2>
                 <p className="mt-3 text-sm leading-7 text-[#795f52]">
-                  กดค้างบนรูป Photo Strip ด้านบน แล้วเลือก “บันทึกรูปภาพ” หรือ “ดาวน์โหลดรูปภาพ”
+                  {copy.saveGuideText}
                 </p>
                 <button
                   className="doodle-button doodle-button--dark mt-5 px-6 py-3 font-bold"
                   onClick={() => setShowMobileSaveGuide(false)}
                   type="button"
                 >
-                  เข้าใจแล้ว
+                  {copy.understood}
                 </button>
               </div>
             </div>
@@ -516,10 +834,10 @@ export default function PolarCaptainPage() {
           <div className="w-full max-w-3xl">
             <div className="mb-6 text-center">
               <h2 className="text-3xl font-black tracking-tight">
-                ตรวจรูปก่อนรวม
+                {copy.reviewTitle}
               </h2>
               <p className="review-copy mt-2">
-                ถ้าชอบรูปไหนแล้ว กดรวมรูปได้เลย หรือถ่ายใหม่เฉพาะใบนั้น
+                {copy.reviewDescription}
               </p>
             </div>
             <div className="review-grid">
@@ -529,18 +847,28 @@ export default function PolarCaptainPage() {
                     <img
                       className="review-card__image"
                       src={photo}
-                      alt={`รูปที่ ${index + 1}`}
+                      alt={copy.photoNumber(index + 1)}
                     />
                   </div>
-                  <p className="review-card__label">รูปที่ {index + 1}</p>
-                  <button
-                    aria-label={`ถ่ายรูปที่ ${index + 1} ใหม่`}
-                    className="review-card__retake"
-                    onClick={() => void retakePhoto(index)}
-                    type="button"
-                  >
-                    <CameraIcon />
-                  </button>
+                  <p className="review-card__label">{copy.photoNumber(index + 1)}</p>
+                  <div className="review-card__actions">
+                    <button
+                      aria-label={copy.retakePhoto(index + 1)}
+                      className="review-card__retake"
+                      onClick={() => void retakePhoto(index)}
+                      type="button"
+                    >
+                      <CameraIcon />
+                    </button>
+                    <button
+                      aria-label={copy.uploadPhoto(index + 1)}
+                      className="review-card__upload"
+                      onClick={() => openUploadPicker(index)}
+                      type="button"
+                    >
+                      ↑
+                    </button>
+                  </div>
                 </article>
               ))}
             </div>
@@ -553,7 +881,7 @@ export default function PolarCaptainPage() {
                 <span className="doodle-icon" aria-hidden="true">
                   ✦
                 </span>
-                รวมรูปและดูผล
+                {copy.combinePhotos}
               </button>
               <button
                 className="doodle-button px-7 py-3 font-bold"
@@ -563,7 +891,7 @@ export default function PolarCaptainPage() {
                 <span className="doodle-icon" aria-hidden="true">
                   ↻
                 </span>
-                ถ่ายใหม่ทั้งหมด
+                {copy.retakeAllPhotos}
               </button>
             </div>
           </div>
@@ -579,22 +907,28 @@ export default function PolarCaptainPage() {
                   playsInline
                 />
                 {phase === 'idle' && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-[#f8f0df]/90 px-6 text-center">
-                    <p>
+                  <div className="capture-start-overlay absolute inset-0 flex items-center justify-center px-6 text-center">
+                    <img
+                      className="capture-start-art"
+                      src="/christmascurtain.PNG"
+                      alt=""
+                      aria-hidden="true"
+                    />
+                    <p className="capture-start-prompt">
                       {capturedPhotos.length === 0
-                        ? 'กด Start เพื่อถ่ายรูปที่ 1'
-                        : `รูปที่ ${capturedPhotos.length} พร้อมแล้ว กด Start เพื่อถ่ายรูปที่ ${capturedPhotos.length + 1}`}
+                        ? copy.startPrompt
+                        : copy.nextPrompt(capturedPhotos.length, capturedPhotos.length + 1)}
                     </p>
                   </div>
                 )}
                 {phase === 'requesting' && (
                   <div className="absolute inset-0 flex items-center justify-center bg-[#f8f0df]/90 px-6 text-center">
-                    <p>กำลังขอสิทธิ์ใช้กล้อง...</p>
+                    <p>{copy.requestingCamera}</p>
                   </div>
                 )}
                 {phase === 'retaking' && countdown === null && (
                   <div className="absolute inset-0 flex items-center justify-center bg-[#f8f0df]/90 px-6 text-center">
-                    <p>กำลังเตรียมถ่ายรูปที่ {photoNumber} ใหม่...</p>
+                    <p>{copy.preparingRetake(photoNumber)}</p>
                   </div>
                 )}
                 {(phase === 'countdown' || phase === 'retaking') && (
@@ -603,7 +937,7 @@ export default function PolarCaptainPage() {
                       {countdown}
                     </span>
                     <p className="mt-3 rounded-full border-2 border-[#6f1d1b] bg-[#f8f0df]/85 px-4 py-2 text-sm">
-                      รูปที่ {photoNumber} / {PHOTO_COUNT}
+                      {copy.photoProgress(photoNumber, PHOTO_COUNT)}
                     </p>
                   </div>
                 )}
@@ -618,7 +952,7 @@ export default function PolarCaptainPage() {
                       <span className="doodle-icon" aria-hidden="true">
                         ↻
                       </span>
-                      ลองใหม่
+                      {copy.retry}
                     </button>
                   </div>
                 )}
@@ -634,14 +968,32 @@ export default function PolarCaptainPage() {
                     ✦
                   </span>
                   {isBusy
-                    ? `กำลังถ่ายรูป ${photoNumber}/${PHOTO_COUNT}`
+                    ? copy.busyTaking(photoNumber, PHOTO_COUNT)
                     : capturedPhotos.length === 0
-                      ? 'Start'
-                      : `Start รูปที่ ${capturedPhotos.length + 1}`}
+                      ? copy.start
+                      : copy.startNext(capturedPhotos.length + 1)}
                 </button>
               )}
+              {phase !== 'error' && capturedPhotos.length < PHOTO_COUNT && (
+                <button
+                  className="doodle-button mx-auto mt-3 block px-6 py-2 font-bold"
+                  disabled={isBusy}
+                  onClick={() => openUploadPicker()}
+                  type="button"
+                >
+                  <span className="doodle-icon" aria-hidden="true">
+                    ↑
+                  </span>
+                  {copy.uploadPhotos}
+                </button>
+              )}
+              {capturedPhotos.length < PHOTO_COUNT && (
+                <p className="mt-2 text-center text-xs text-[#795f52]">
+                  {copy.uploadHint}
+                </p>
+              )}
             </div>
-            <aside className="capture-progress" aria-label="รูปที่ถ่ายแล้ว">
+            <aside className="capture-progress" aria-label={copy.capturedPhotos}>
               {Array.from({ length: PHOTO_COUNT }, (_, index) => {
                 const photo = capturedPhotos[index];
                 return (
@@ -650,7 +1002,7 @@ export default function PolarCaptainPage() {
                     key={index}
                   >
                     {photo ? (
-                      <img alt={`รูปที่ ${index + 1}`} src={photo} />
+                      <img alt={copy.photoNumber(index + 1)} src={photo} />
                     ) : (
                       <span>{index + 1}</span>
                     )}
@@ -662,9 +1014,9 @@ export default function PolarCaptainPage() {
         )}
 
         <p className="mt-8 text-center text-xs text-[#795f52]" id="about">
-          รูปจะถูกประมวลผลใน browser เท่านั้น และจะไม่ถูกอัปโหลด
+          {copy.browserOnly}
         </p>
-      </section>
+      </section>}
     </main>
   );
 }
