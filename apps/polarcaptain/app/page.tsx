@@ -22,6 +22,7 @@ type Phase =
   | 'retaking'
   | 'result'
   | 'error';
+type Language = 'th' | 'en';
 const PHOTO_COUNT = CHRISTMAS_FRAME.slots.length;
 const SNOWFLAKES = Array.from({ length: 28 }, (_, index) => ({
   id: index,
@@ -72,6 +73,37 @@ function CameraIcon() {
       />
       <circle cx="12" cy="13" r="3.2" stroke="currentColor" strokeWidth="1.8" />
     </svg>
+  );
+}
+
+function LanguageSwitcher({
+  language,
+  onChange,
+}: {
+  language: Language;
+  onChange: (language: Language) => void;
+}) {
+  return (
+    <div className="language-switcher" aria-label="เลือกภาษา" role="group">
+      <button
+        aria-label="ภาษาไทย"
+        aria-pressed={language === 'th'}
+        className={`language-switcher__button ${language === 'th' ? 'language-switcher__button--active' : ''}`}
+        onClick={() => onChange('th')}
+        type="button"
+      >
+        <span aria-hidden="true">🇹🇭</span> TH
+      </button>
+      <button
+        aria-label="English"
+        aria-pressed={language === 'en'}
+        className={`language-switcher__button ${language === 'en' ? 'language-switcher__button--active' : ''}`}
+        onClick={() => onChange('en')}
+        type="button"
+      >
+        <span aria-hidden="true">🇬🇧</span> EN
+      </button>
+    </div>
   );
 }
 
@@ -155,6 +187,7 @@ export default function PolarCaptainPage() {
   const [selectedFilter, setSelectedFilter] = useState<PhotoFilter>('normal');
   const [error, setError] = useState<string | null>(null);
   const [showMobileSaveGuide, setShowMobileSaveGuide] = useState(false);
+  const [language, setLanguage] = useState<Language>('th');
 
   const cancelTimers = useCallback(() => {
     timersRef.current.forEach((timer) => window.clearTimeout(timer));
@@ -369,17 +402,20 @@ export default function PolarCaptainPage() {
         <a className="site-nav__brand" href="#top">
           PolarCaptain ✦
         </a>
-        <nav className="site-nav__links" aria-label="Primary">
-          <a className="site-nav__link" href="#village">
-            Village
-          </a>
-          <a className="site-nav__link" href="#photobooth">
-            Photobooth
-          </a>
-          <a className="site-nav__link" href="#about">
-            About
-          </a>
-        </nav>
+        <div className="site-nav__actions">
+          <nav className="site-nav__links" aria-label="Primary">
+            <a className="site-nav__link" href="#village">
+              Village
+            </a>
+            <a className="site-nav__link" href="#photobooth">
+              Photobooth
+            </a>
+            <a className="site-nav__link" href="#about">
+              About
+            </a>
+          </nav>
+          <LanguageSwitcher language={language} onChange={setLanguage} />
+        </div>
       </header>
       <HeroPhotoBooth />
       <section
