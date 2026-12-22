@@ -24,6 +24,7 @@ type TreeCard = {
 const LANGUAGE_STORAGE_KEY = 'polarcaptain-language';
 const TREE_CARDS_STORAGE_KEY = 'polarcaptain-tree-cards';
 const TREE_BACKGROUND_STORAGE_KEY = 'polarcaptain-tree-background';
+const TREE_ORNAMENTS_STORAGE_KEY = 'polarcaptain-tree-ornaments';
 const CARD_IMAGES = ['/card1.JPG', '/card2.JPG', '/card3.JPG', '/card4.JPG'];
 const CARD_DECORATIONS = ['✨', '🎀', '🎁', '❄️'];
 const TREE_DECORATIONS = ['🎀', '⭐', '🔔', '🍬'];
@@ -39,6 +40,12 @@ const TREE_DECORATION_POSITIONS = [
   { left: '48%', top: '68%' },
   { left: '69%', top: '73%' },
 ];
+type TreeOrnamentPosition = { left: number; top: number };
+const DEFAULT_TREE_ORNAMENTS: TreeOrnamentPosition[] =
+  TREE_DECORATION_POSITIONS.map((position) => ({
+    left: Number.parseFloat(position.left),
+    top: Number.parseFloat(position.top),
+  }));
 
 const COPY = {
   th: {
@@ -63,7 +70,7 @@ const COPY = {
     cardDecoration: 'เลือก emoji ตกแต่งการ์ด',
     confirm: 'ยืนยันและนำไปแขวน',
     treeTitle: 'ต้นคริสต์มาสของพวกเรา 🎄',
-    treeHint: 'ลากการ์ดไปวางตำแหน่งที่ชอบ แล้วเลือกของตกแต่ง',
+    treeHint: 'ลากการ์ดหรือของตกแต่งไปวางตำแหน่งที่ชอบ',
     treeDecoration: 'เลือกของตกแต่งบนต้นไม้',
     treeBackground: 'เลือกสีพื้นหลังต้นคริสต์มาส',
     cardSize: 'ปรับขนาดการ์ดที่เลือก',
@@ -96,7 +103,7 @@ const COPY = {
     cardDecoration: 'Choose a card emoji',
     confirm: 'Confirm and hang it',
     treeTitle: 'Our Christmas tree 🎄',
-    treeHint: 'Drag cards to place them, then choose decorations.',
+    treeHint: 'Drag cards or decorations to place them.',
     treeDecoration: 'Choose tree decorations',
     treeBackground: 'Choose tree background',
     cardSize: 'Resize selected card',
@@ -187,6 +194,12 @@ export default function LetterPage() {
   const [treeDecoration, setTreeDecoration] = useState(0);
   const [message, setMessage] = useState('');
   const [treeCards, setTreeCards] = useState<TreeCard[]>([]);
+  const [treeOrnaments, setTreeOrnaments] = useState<TreeOrnamentPosition[]>(
+    DEFAULT_TREE_ORNAMENTS,
+  );
+  const [selectedOrnamentIndex, setSelectedOrnamentIndex] = useState<
+    number | null
+  >(null);
   const [treeBackground, setTreeBackground] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [flippedTreeCard, setFlippedTreeCard] = useState<string | null>(null);
@@ -195,6 +208,7 @@ export default function LetterPage() {
   );
   const treeCanvasRef = useRef<HTMLDivElement>(null);
   const draggingCardId = useRef<string | null>(null);
+  const draggingOrnamentIndex = useRef<number | null>(null);
   const dragOffset = useRef({ x: 0, y: 0 });
   const dragMoved = useRef(false);
   const copy = COPY[language];
@@ -211,6 +225,17 @@ export default function LetterPage() {
       TREE_BACKGROUND_STORAGE_KEY,
     );
     if (storedBackground) setTreeBackground(Number(storedBackground) || 0);
+    const storedOrnaments = window.localStorage.getItem(
+      TREE_ORNAMENTS_STORAGE_KEY,
+    );
+    if (storedOrnaments) {
+      try {
+        const parsed = JSON.parse(storedOrnaments) as TreeOrnamentPosition[];
+        if (Array.isArray(parsed)) setTreeOrnaments(parsed);
+      } catch {
+        window.localStorage.removeItem(TREE_ORNAMENTS_STORAGE_KEY);
+      }
+    }
     const storedCards = window.localStorage.getItem(TREE_CARDS_STORAGE_KEY);
     if (!storedCards) return;
     try {
@@ -302,6 +327,7 @@ export default function LetterPage() {
     if (!canvas) return;
     const cardRect = event.currentTarget.getBoundingClientRect();
     draggingCardId.current = cardId;
+    draggingOrnamentIndex.current = null;
     setSelectedTreeCardId(cardId);
     dragOffset.current = {
       x: event.clientX - cardRect.left,
@@ -311,10 +337,30 @@ export default function LetterPage() {
     event.preventDefault();
   };
 
+  const handleOrnamentPointerDown = (
+    event: ReactPointerEvent<HTMLSpanElement>,
+    index: number,
+  ) => {
+    const ornamentRect = event.currentTarget.getBoundingClientRect();
+    draggingCardId.current = null;
+    draggingOrnamentIndex.current = index;
+    dragOffset.current = {
+      x: event.clientX - ornamentRect.left,
+      y: event.clientY - ornamentRect.top,
+    };
+    dragMoved.current = false;
+    setSelectedOrnamentIndex(index);
+    event.preventDefault();
+  };
+
   useEffect(() => {
     const moveCard = (event: PointerEvent) => {
       const canvas = treeCanvasRef.current;
-      if (!canvas || !draggingCardId.current) return;
+      if (
+        !canvas ||
+        (!draggingCardId.current && draggingOrnamentIndex.current === null)
+      )
+        return;
       const canvasRect = canvas.getBoundingClientRect();
       const nextLeft = Math.min(
         88,
@@ -335,21 +381,38 @@ export default function LetterPage() {
         ),
       );
       dragMoved.current = true;
-      setTreeCards((current) => {
-        const nextCards = current.map((card) =>
-          card.id === draggingCardId.current
-            ? { ...card, left: nextLeft, top: nextTop }
-            : card,
-        );
-        window.localStorage.setItem(
-          TREE_CARDS_STORAGE_KEY,
-          JSON.stringify(nextCards),
-        );
-        return nextCards;
-      });
+      if (draggingCardId.current) {
+        setTreeCards((current) => {
+          const nextCards = current.map((card) =>
+            card.id === draggingCardId.current
+              ? { ...card, left: nextLeft, top: nextTop }
+              : card,
+          );
+          window.localStorage.setItem(
+            TREE_CARDS_STORAGE_KEY,
+            JSON.stringify(nextCards),
+          );
+          return nextCards;
+        });
+      } else if (draggingOrnamentIndex.current !== null) {
+        const ornamentIndex = draggingOrnamentIndex.current;
+        setTreeOrnaments((current) => {
+          const nextOrnaments = current.map((ornament, index) =>
+            index === ornamentIndex
+              ? { left: nextLeft, top: nextTop }
+              : ornament,
+          );
+          window.localStorage.setItem(
+            TREE_ORNAMENTS_STORAGE_KEY,
+            JSON.stringify(nextOrnaments),
+          );
+          return nextOrnaments;
+        });
+      }
     };
     const releaseCard = () => {
       draggingCardId.current = null;
+      draggingOrnamentIndex.current = null;
     };
     window.addEventListener('pointermove', moveCard);
     window.addEventListener('pointerup', releaseCard);
@@ -597,14 +660,25 @@ export default function LetterPage() {
                   src="/christmas-tree.png"
                   alt="ต้นคริสต์มาส"
                 />
-                {TREE_DECORATION_POSITIONS.map((position, index) => (
+                {treeOrnaments.map((position, index) => (
                   <span
                     aria-hidden="true"
-                    className="letter-tree-ornament"
-                    key={`${position.left}-${position.top}`}
+                    className={`letter-tree-ornament ${selectedOrnamentIndex === index ? 'letter-tree-ornament--selected' : ''}`}
+                    key={index}
+                    onClick={() => {
+                      if (dragMoved.current) {
+                        dragMoved.current = false;
+                        return;
+                      }
+                      setSelectedOrnamentIndex(index);
+                    }}
+                    onPointerDown={(event) =>
+                      handleOrnamentPointerDown(event, index)
+                    }
                     style={
                       {
-                        ...position,
+                        left: `${position.left}%`,
+                        top: `${position.top}%`,
                         '--ornament-delay': `${index * 0.12}s`,
                       } as CSSProperties
                     }
