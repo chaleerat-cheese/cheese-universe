@@ -53,7 +53,7 @@ export default function LetterPage() {
   const [selectedCard, setSelectedCard] = useState(0);
   const [selectedDecoration, setSelectedDecoration] = useState(0);
   const [selectedCharacter, setSelectedCharacter] = useState(0);
-  const [selectedBackground, setSelectedBackground] = useState(0);
+  const selectedBackground = 0;
   const [message, setMessage] = useState('');
   const [previewMessage, setPreviewMessage] = useState('');
   const [treeCards, setTreeCards] = useState<TreeCard[]>([]);
@@ -167,12 +167,6 @@ export default function LetterPage() {
               <h2>{copy.character}</h2>
               <div className="letter-choice-grid">
                 {CHARACTERS.map((character, index) => <button aria-label={`${copy.character} ${index + 1}`} aria-pressed={selectedCharacter === index} className={`letter-choice letter-choice--swatch ${selectedCharacter === index ? 'letter-choice--active' : ''}`} key={character} onClick={() => setSelectedCharacter(index)} type="button">{character}</button>)}
-              </div>
-            </div>
-            <div className="letter-choice-group">
-              <h2>{copy.background}</h2>
-              <div className="letter-choice-grid">
-                {BACKGROUNDS.map((color, index) => <button aria-label={`${copy.background} ${index + 1}`} aria-pressed={selectedBackground === index} className={`letter-choice letter-choice--swatch ${selectedBackground === index ? 'letter-choice--active' : ''}`} key={color} onClick={() => setSelectedBackground(index)} style={{ backgroundColor: color }} type="button" />)}
               </div>
             </div>
             <button className="doodle-button doodle-button--dark letter-designer__submit px-7 py-3 font-bold" onClick={() => setStep(2)} type="button">{copy.choose}</button>
