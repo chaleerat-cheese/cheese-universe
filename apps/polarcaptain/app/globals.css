@@ -122,6 +122,10 @@ h1, h2, h3 { font-family: 'LINE Seed Sans TH', system-ui, sans-serif; color: #6f
 .function-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 3vw, 1.5rem); margin-top: clamp(2rem, 5vw, 3.5rem); }
 .function-card { position: relative; display: flex; min-height: 22rem; flex-direction: column; overflow: hidden; border: 2px solid #6f1d1b; border-radius: 28px; color: #432821; text-decoration: none; box-shadow: 7px 8px 0 #b8d7e5; transition: transform 160ms ease, box-shadow 160ms ease; }
 .function-card:hover { transform: translate(2px, 2px) rotate(-0.5deg); box-shadow: 4px 5px 0 #b8d7e5; }
+.function-card--disabled { cursor: not-allowed; opacity: 0.72; }
+.function-card--disabled:hover { transform: none; box-shadow: 7px 8px 0 #b8d7e5; }
+.function-card__coming-soon { display: inline-block; margin-top: 0.8rem; border: 1px solid #c79363; border-radius: 999px; background: #f1dfc3; color: #6f1d1b; padding: 0.25rem 0.7rem; font-family: 'LINE Seed Sans TH', system-ui, sans-serif; font-size: 0.75rem; font-weight: 700; }
+.letter-coming-soon { margin-top: 1.5rem; }
 .function-card--letter { justify-content: center; background: #fffaf0; padding: clamp(1.5rem, 5vw, 3rem); }
 .function-card--photobooth { background: #b8d7e5; }
 .function-card__icon { display: grid; width: 20rem; height: 20rem; place-items: center; margin: 0 auto 1.5rem; border: 0; border-radius: 0; background: transparent; font-size: 2.5rem; box-shadow: none; }

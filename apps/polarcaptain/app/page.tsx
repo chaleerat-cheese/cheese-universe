@@ -41,6 +41,7 @@ const COPY = {
     christmasTopAlt: 'ภาพตกแต่งคริสต์มาสของ PolarCaptain',
     letterTitle: 'เขียนจดหมายถึงซานต้า',
     letterDescription: 'เขียนคำอวยพรและความฝันน่ารัก ๆ ส่งตรงถึงซานต้า',
+    comingSoon: 'Coming soon',
     photoCardTitle: 'Christmas Photobooth',
     photoCardDescription: 'ถ่ายรูปสนุก ๆ 4 ใบ แล้วเก็บเป็น photo strip กลับบ้าน',
     openFunction: 'เปิดฟังก์ชัน',
@@ -98,6 +99,7 @@ const COPY = {
     christmasTopAlt: 'PolarCaptain Christmas artwork',
     letterTitle: 'Write a letter to Santa',
     letterDescription: 'Write a sweet wish or dream and send it to Santa.',
+    comingSoon: 'Coming soon',
     photoCardTitle: 'Christmas Photobooth',
     photoCardDescription: 'Take 4 fun photos and bring home your own photo strip.',
     openFunction: 'Open feature',
@@ -278,7 +280,7 @@ function HeroPhotoBooth({ language }: { language: Language }) {
           </div>
           <span className="function-card__arrow" aria-hidden="true">↗</span>
         </a>
-        <a className="function-card function-card--letter" href="/letter">
+        <div aria-disabled="true" className="function-card function-card--letter function-card--disabled">
           <img
             className="function-card__icon function-card__icon--image"
             src="/christmasletter.PNG"
@@ -286,12 +288,12 @@ function HeroPhotoBooth({ language }: { language: Language }) {
             aria-hidden="true"
           />
           <div className="function-card__body">
-            
             <h2>{copy.letterTitle}</h2>
             <p>{copy.letterDescription}</p>
+            <span className="function-card__coming-soon">{copy.comingSoon}</span>
           </div>
-          <span className="function-card__arrow" aria-hidden="true">↗</span>
-        </a>
+          <span className="function-card__arrow" aria-hidden="true">…</span>
+        </div>
 
         </div>
       </section>

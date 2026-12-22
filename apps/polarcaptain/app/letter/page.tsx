@@ -15,12 +15,11 @@ export default function LetterPage() {
         <p className="doodle-label text-sm font-bold uppercase tracking-[0.3em]">
           PolarCaptain Mail
         </p>
-        <h1 className="giveaway-title mt-4" id="letter-title">
-          Letter to Santa
-        </h1>
+        <h1 className="giveaway-title mt-4" id="letter-title">เขียนจดหมายถึงซานต้า</h1>
         <p className="giveaway-intro">
-          ฟังก์ชันเขียนจดหมายถึงซานต้ากำลังเตรียมตัวมาเจอทุกคนเร็ว ๆ นี้
+          ฟีเจอร์เขียนการ์ดกำลังเตรียมตัวมาเจอทุกคนเร็ว ๆ นี้
         </p>
+        <p className="function-card__coming-soon letter-coming-soon">Coming soon</p>
         <a className="doodle-button doodle-button--dark mt-8 inline-flex px-7 py-3 font-bold" href="/">
           กลับหน้าแรก
         </a>
