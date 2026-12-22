@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
 
 type Language = 'th' | 'en';
 type TreeCard = { id: string; card: number; cardDecoration: number; treeDecoration: number; message: string };
@@ -21,13 +21,13 @@ const COPY = {
     languageLabel: 'เลือกภาษา', thaiLabel: 'ภาษาไทย', englishLabel: 'ภาษาอังกฤษ', brand: 'PolarCaptain🧸', step: 'ขั้นตอน',
     stepCard: 'เลือกลายการ์ด', stepMessage: 'เขียนข้อความ', stepTree: 'แขวนบนต้นคริสต์มาส', title: 'จดหมายถึงซานต้า', intro: 'เลือกการ์ด เขียนข้อความ แล้วนำไปแขวนบนต้นคริสต์มาส',
     cardDesign: 'เลือกรูปแบบการ์ด', selected: 'ลายที่เลือก', choose: 'เลือกลายนี้', messageTitle: 'เขียนข้อความด้านหลังการ์ด', messageHint: 'พลิกการ์ดแล้วเขียนข้อความน่ารัก ๆ ของคุณลงไป', placeholder: 'ถึงซานต้า... ขอให้คริสต์มาสปีนี้เต็มไปด้วยความสุขนะ 🎄',
-    flip: 'พลิกการ์ด', flipBack: 'กลับด้านหน้า', cardDecoration: 'เลือก emoji ตกแต่งการ์ด', confirm: 'ยืนยันและนำไปแขวน', treeTitle: 'ต้นคริสต์มาสของพวกเรา 🎄', treeHint: 'เลือกของตกแต่ง แล้วดูการ์ดของคุณแขวนอยู่บนต้นไม้', treeDecoration: 'เลือกของตกแต่งบนต้นไม้', back: 'ย้อนกลับ', shareNative: 'แชร์ไปยังแอปอื่น', shareText: 'การ์ดคริสต์มาสจาก PolarCaptain', shareCopied: 'คัดลอกข้อความสำหรับแชร์แล้ว', home: 'กลับหน้าแรก',
+    flip: 'พลิกการ์ด', flipBack: 'กลับด้านหน้า', cardDecoration: 'เลือก emoji ตกแต่งการ์ด', confirm: 'ยืนยันและนำไปแขวน', treeTitle: 'ต้นคริสต์มาสของพวกเรา 🎄', treeHint: 'เลือกของตกแต่ง แล้วดูการ์ดของคุณแขวนอยู่บนต้นไม้', treeDecoration: 'เลือกของตกแต่งบนต้นไม้', back: 'ย้อนกลับ', shareNative: 'แชร์เป็นรูปภาพ', shareText: 'การ์ดคริสต์มาสจาก PolarCaptain', shareDownloaded: 'สร้างรูปการ์ดแล้ว กำลังดาวน์โหลดให้คุณ', home: 'กลับหน้าแรก',
   },
   en: {
     languageLabel: 'Choose language', thaiLabel: 'Thai', englishLabel: 'English', brand: 'PolarCaptain🧸', step: 'Steps',
     stepCard: 'Choose a card', stepMessage: 'Write a message', stepTree: 'Hang on the tree', title: 'A Letter to Santa', intro: 'Choose a card, write a message, and hang it on the Christmas tree.',
     cardDesign: 'Choose a card design', selected: 'Selected design', choose: 'Choose this design', messageTitle: 'Write on the back of the card', messageHint: 'Flip the card and write your own little message.', placeholder: 'Dear Santa... I hope this Christmas is full of joy 🎄',
-    flip: 'Flip the card', flipBack: 'Show the front', cardDecoration: 'Choose a card emoji', confirm: 'Confirm and hang it', treeTitle: 'Our Christmas tree 🎄', treeHint: 'Choose decorations and see your card hanging on the tree.', treeDecoration: 'Choose tree decorations', back: 'Go back', shareNative: 'Share to another app', shareText: 'A Christmas card from PolarCaptain', shareCopied: 'Share text copied to clipboard', home: 'Back home',
+    flip: 'Flip the card', flipBack: 'Show the front', cardDecoration: 'Choose a card emoji', confirm: 'Confirm and hang it', treeTitle: 'Our Christmas tree 🎄', treeHint: 'Choose decorations and see your card hanging on the tree.', treeDecoration: 'Choose tree decorations', back: 'Go back', shareNative: 'Share as an image', shareText: 'A Christmas card from PolarCaptain', shareDownloaded: 'Your card image is ready and downloading', home: 'Back home',
   },
 } as const;
 
@@ -37,6 +37,32 @@ function LanguageSwitcher({ language, onChange }: { language: Language; onChange
     <button aria-label={copy.thaiLabel} aria-pressed={language === 'th'} className={`language-switcher__button ${language === 'th' ? 'language-switcher__button--active' : ''}`} onClick={() => onChange('th')} type="button">🇹🇭 TH</button>
     <button aria-label={copy.englishLabel} aria-pressed={language === 'en'} className={`language-switcher__button ${language === 'en' ? 'language-switcher__button--active' : ''}`} onClick={() => onChange('en')} type="button">🇬🇧 EN</button>
   </div>;
+}
+
+function loadImage(source: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = source;
+  });
+}
+
+function drawWrappedText(context: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number) {
+  const words = text.split(/\s+/u);
+  let line = '';
+  let currentY = y;
+  words.forEach((word) => {
+    const testLine = line ? `${line} ${word}` : word;
+    if (context.measureText(testLine).width > maxWidth && line) {
+      context.fillText(line, x, currentY);
+      line = word;
+      currentY += lineHeight;
+    } else {
+      line = testLine;
+    }
+  });
+  if (line) context.fillText(line, x, currentY);
 }
 
 export default function LetterPage() {
@@ -51,7 +77,6 @@ export default function LetterPage() {
   const [isFlipped, setIsFlipped] = useState(false);
   const [flippedTreeCard, setFlippedTreeCard] = useState<string | null>(null);
   const copy = COPY[language];
-  const shareUrl = useMemo(() => typeof window === 'undefined' ? '' : window.location.href, []);
 
   useEffect(() => {
     const storedLanguage = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
@@ -103,13 +128,43 @@ export default function LetterPage() {
   };
 
   const shareCard = async () => {
-    const text = `${copy.shareText}: “${message}”`;
-    if (navigator.share) {
-      await navigator.share({ title: copy.shareText, text, url: shareUrl });
+    const canvas = document.createElement('canvas');
+    canvas.width = 1600;
+    canvas.height = 1128;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    context.fillStyle = '#f8f0df';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    const image = await loadImage(CARD_IMAGES[selectedCard] ?? CARD_IMAGES[0] ?? '');
+    const cardWidth = 680;
+    const cardHeight = 960;
+    context.drawImage(image, 72, 120, cardWidth, cardHeight);
+    context.fillStyle = '#fffaf0';
+    context.fillRect(848, 120, cardWidth, cardHeight);
+    context.strokeStyle = '#6f1d1b';
+    context.lineWidth = 6;
+    context.strokeRect(848, 120, cardWidth, cardHeight);
+    context.fillStyle = '#6f1d1b';
+    context.font = 'bold 34px sans-serif';
+    context.fillText('PolarCaptain ✦', 900, 195);
+    context.font = '30px sans-serif';
+    drawWrappedText(context, message, 900, 470, 570, 50);
+    context.font = '64px sans-serif';
+    context.fillText(CARD_DECORATIONS[cardDecoration] ?? CARD_DECORATIONS[0] ?? '', 1380, 980);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return;
+    const file = new File([blob], 'polarcaptain-christmas-card.png', { type: 'image/png' });
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ title: copy.shareText, files: [file] });
       return;
     }
-    await navigator.clipboard?.writeText(`${text} ${shareUrl}`);
-    window.alert(copy.shareCopied);
+    const downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = file.name;
+    link.click();
+    URL.revokeObjectURL(downloadUrl);
+    window.alert(copy.shareDownloaded);
   };
 
   return <main className="letter-page min-h-screen px-4 py-8 sm:px-8">
