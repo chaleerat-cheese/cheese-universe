@@ -176,6 +176,11 @@ h1, h2, h3 { font-family: 'LINE Seed Sans TH', system-ui, sans-serif; color: #6f
 .letter-tree-controls { display: flex; flex-direction: column; justify-content: center; border-radius: 24px; background: #fffdf8; padding: clamp(1.25rem, 4vw, 2rem); }
 .letter-tree-controls h2 { margin: 0; color: #432821; font-family: 'LINE Seed Sans TH', system-ui, sans-serif; font-size: clamp(1.1rem, 2.5vw, 1.4rem); font-weight: 400; }
 .letter-tree-background-group { margin-top: 1.5rem; }
+.letter-card-size-control { margin-top: 1.5rem; color: #432821; font-family: 'LINE Seed Sans TH', system-ui, sans-serif; }
+.letter-card-size-control h2 { font-size: 1.05rem; }
+.letter-card-size-control p { margin-top: 0.5rem; color: #795f52; font-size: 0.8rem; }
+.letter-card-size-control__range { width: calc(100% - 3.5rem); margin: 0.8rem 0.7rem 0 0; accent-color: #6f1d1b; vertical-align: middle; }
+.letter-card-size-control > span { color: #6f1d1b; font-size: 0.85rem; font-weight: 700; }
 @keyframes ornament-bob { 0%, 100% { transform: rotate(-5deg) translateY(0); } 50% { transform: rotate(5deg) translateY(-4px); } }
 .letter-carousel { display: flex; align-items: center; justify-content: center; gap: clamp(0.5rem, 3vw, 1.5rem); }
 .letter-carousel__viewport { width: min(100%, 23rem); aspect-ratio: 3 / 4; overflow: hidden; border: 2px solid #6f1d1b; border-radius: 18px; background: #f1dfc3; box-shadow: 4px 5px 0 #c79363; }
@@ -208,7 +213,8 @@ h1, h2, h3 { font-family: 'LINE Seed Sans TH', system-ui, sans-serif; color: #6f
 .letter-tree__bottom { top: 17rem; border-right-width: 16rem; border-left-width: 16rem; border-bottom: 15rem solid #176646; }
 .letter-tree__trunk { position: absolute; bottom: 0; left: 50%; z-index: 0; width: 4rem; height: 7rem; background: #9d5d37; transform: translateX(-50%); }
 .letter-tree__lights { position: absolute; z-index: 2; top: 16rem; left: 50%; color: #ffd45a; font-size: 1.5rem; letter-spacing: 0.05em; text-shadow: 0 0 8px #fffaf0; transform: translateX(-50%) rotate(-8deg); white-space: nowrap; }
-.letter-hanging-card { position: absolute; z-index: 4; top: var(--card-top); left: var(--card-left); width: 7.5rem; height: 10rem; margin: 0; border: 0; background: transparent; cursor: grab; perspective: 700px; touch-action: none; user-select: none; transform: rotate(var(--card-rotate)); transform-origin: top center; }
+.letter-hanging-card { position: absolute; z-index: 4; top: var(--card-top); left: var(--card-left); width: 7.5rem; height: 10rem; margin: 0; border: 0; background: transparent; cursor: grab; perspective: 700px; touch-action: none; user-select: none; transform: rotate(var(--card-rotate)) scale(var(--card-scale, 1)); transform-origin: top center; }
+.letter-hanging-card--selected { outline: 3px dashed #f5c453; outline-offset: 5px; }
 .letter-hanging-card:active { cursor: grabbing; }
 .letter-hanging-card__string { display: block; width: 2px; height: 2.2rem; margin: 0 auto; background: #f8e8c9; box-shadow: 1px 0 0 rgba(67, 40, 33, 0.25); }
 .letter-hanging-card__pin { position: absolute; top: 1.75rem; left: 50%; z-index: 2; color: #e8b94a; font-size: 0.8rem; transform: translateX(-50%); }
