@@ -9,7 +9,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.121.0",
     "@universe/ui": "workspace:*",
     "@universe/utils": "workspace:*",
     "next": "15.2.4",

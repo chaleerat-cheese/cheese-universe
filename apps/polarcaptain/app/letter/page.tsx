@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { supabase } from '../../lib/supabase-browser';
 
 type Language = 'th' | 'en';
 const LANGUAGE_STORAGE_KEY = 'polarcaptain-language';
@@ -17,24 +16,6 @@ type TreeCard = {
   background: number;
   message: string;
 };
-
-type SupabaseTreeCard = {
-  id: string;
-  card_index: number;
-  decoration_index: number;
-  background_index: number;
-  message: string;
-};
-
-function fromSupabaseTreeCard(row: SupabaseTreeCard): TreeCard {
-  return {
-    id: row.id,
-    card: row.card_index,
-    decoration: row.decoration_index,
-    background: row.background_index,
-    message: row.message,
-  };
-}
 
 const COPY = {
   th: {
@@ -88,26 +69,6 @@ export default function LetterPage() {
   }, [language, languageLoaded]);
 
   useEffect(() => {
-    const client = supabase;
-    if (client) {
-      let cancelled = false;
-      const loadCards = async () => {
-        const { data } = await client.from('tree_cards').select('id, card_index, decoration_index, background_index, message').order('created_at', { ascending: true });
-        if (!cancelled && data) setTreeCards((data as SupabaseTreeCard[]).map(fromSupabaseTreeCard));
-      };
-      void loadCards();
-      const channel = client.channel('christmas-tree-cards')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tree_cards' }, (payload) => {
-          const incoming = fromSupabaseTreeCard(payload.new as SupabaseTreeCard);
-          setTreeCards((current) => current.some((card) => card.id === incoming.id) ? current : [...current, incoming]);
-        })
-        .subscribe();
-      return () => {
-        cancelled = true;
-        void client.removeChannel(channel);
-      };
-    }
-
     const stored = window.localStorage.getItem(TREE_CARDS_STORAGE_KEY);
     if (!stored) return;
     try {
@@ -125,37 +86,21 @@ export default function LetterPage() {
     setStep(3);
   };
 
-  const hangCard = async () => {
+  const hangCard = () => {
     const nextMessage = message.trim() || previewMessage.trim();
     if (!nextMessage) return;
-    const client = supabase;
-    if (client) {
-      const { data, error } = await client.from('tree_cards').insert({
-        card_index: selectedCard,
-        decoration_index: selectedDecoration,
-        background_index: selectedBackground,
-        message: nextMessage,
-      }).select('id, card_index, decoration_index, background_index, message').single();
-      if (error || !data) {
-        window.alert('ไม่สามารถแขวนการ์ดได้ ลองใหม่อีกครั้งนะ');
-        return;
-      }
-      const savedCard = fromSupabaseTreeCard(data as SupabaseTreeCard);
-      setTreeCards((current) => current.some((card) => card.id === savedCard.id) ? current : [...current, savedCard]);
-    } else {
-      const nextCard: TreeCard = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        card: selectedCard,
-        decoration: selectedDecoration,
-        background: selectedBackground,
-        message: nextMessage,
-      };
-      setTreeCards((current) => {
-        const nextCards = [...current, nextCard];
-        window.localStorage.setItem(TREE_CARDS_STORAGE_KEY, JSON.stringify(nextCards));
-        return nextCards;
-      });
-    }
+    const nextCard: TreeCard = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      card: selectedCard,
+      decoration: selectedDecoration,
+      background: selectedBackground,
+      message: nextMessage,
+    };
+    setTreeCards((current) => {
+      const nextCards = [...current, nextCard];
+      window.localStorage.setItem(TREE_CARDS_STORAGE_KEY, JSON.stringify(nextCards));
+      return nextCards;
+    });
     setFlippedCardId(null);
     setStep(4);
   };
