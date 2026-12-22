@@ -128,16 +128,21 @@ h1, h2, h3 { font-family: 'LINE Seed Sans TH', system-ui, sans-serif; color: #6f
 .letter-panel h2 { margin: 0; font-size: clamp(1.3rem, 4vw, 2rem); }
 .letter-designer { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(18rem, 0.9fr); align-items: stretch; gap: clamp(1.25rem, 4vw, 2rem); text-align: left; }
 .letter-designer__preview { display: flex; min-height: 34rem; flex-direction: column; align-items: center; justify-content: center; border-radius: 24px; background: #d9ecfb; padding: clamp(1rem, 4vw, 2rem); }
+.letter-tree-preview { position: relative; overflow: hidden; min-height: 38rem; border-radius: 0; background-color: #f7e9c7; background-image: repeating-linear-gradient(90deg, #b8dbe8 0 1.8rem, #b8dbe8 1.8rem 2.2rem, #f7e9c7 2.2rem 4rem); }
+.letter-tree-preview__image { display: block; width: min(100%, 32rem); height: 100%; object-fit: contain; }
+.letter-tree-preview__character { position: absolute; right: 11%; bottom: 9%; display: grid; width: 3.4rem; height: 3.4rem; place-items: center; border-radius: 50%; background: #f9e7c2; font-size: 2rem; box-shadow: 2px 3px 0 rgba(111, 29, 27, 0.2); }
 .letter-card-preview, .letter-front-preview { position: relative; overflow: hidden; border: 2px solid #6f1d1b; border-radius: 18px; box-shadow: 5px 6px 0 #c79363; }
 .letter-card-preview { width: min(100%, 23rem); aspect-ratio: 3 / 4; }
 .letter-card-preview img, .letter-front-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .letter-card-preview__decoration, .letter-front-preview > span { position: absolute; right: 8%; bottom: 7%; font-size: clamp(2rem, 6vw, 3.5rem); filter: drop-shadow(1px 2px 0 #fffaf0); }
 .letter-designer__preview .letter-card-count { margin-bottom: 0; }
 .letter-designer__controls { display: flex; flex-direction: column; justify-content: center; border-radius: 24px; background: #c8d2dc; padding: clamp(1.25rem, 4vw, 2rem); }
+.letter-designer__controls--white { min-height: 38rem; background: #fffdf8; }
 .letter-choice-group + .letter-choice-group { margin-top: 1.25rem; }
 .letter-choice-group h2 { color: #432821; font-family: 'LINE Seed Sans TH', system-ui, sans-serif; font-size: clamp(1.05rem, 2.5vw, 1.35rem); font-weight: 400; }
 .letter-choice-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(0.5rem, 2vw, 0.8rem); margin-top: 0.75rem; }
 .letter-choice { display: grid; position: relative; aspect-ratio: 1; place-items: center; overflow: hidden; border: 3px solid transparent; border-radius: 50%; background: #d9ecfb; color: #432821; cursor: pointer; font-size: 1.45rem; transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease; }
+.letter-choice--swatch { background: #f8e7c5; border: 0; }
 .letter-choice:hover { transform: translateY(-2px); }
 .letter-choice--active { border-color: #6f1d1b; box-shadow: 0 0 0 3px #fffaf0; }
 .letter-choice--card { background: #d9ecfb; }
@@ -184,6 +189,7 @@ h1, h2, h3 { font-family: 'LINE Seed Sans TH', system-ui, sans-serif; color: #6f
 .letter-hanging-card__face--front { align-items: stretch; justify-content: stretch; }
 .letter-hanging-card__face--front img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .letter-hanging-card__face--front > span { position: absolute; right: 0.35rem; bottom: 0.35rem; font-size: 1.35rem; filter: drop-shadow(1px 1px 0 #fffaf0); }
+.letter-hanging-card__character { top: 0.25rem; right: auto !important; bottom: auto !important; left: 0.3rem; font-size: 1rem !important; }
 .letter-hanging-card__face--back { flex-direction: column; justify-content: space-between; padding: 0.55rem; color: #6f1d1b; text-align: left; transform: rotateY(180deg); }
 .letter-hanging-card__face--back strong { font-family: 'SleepyBear', cursive; font-size: 0.8rem; }
 .letter-hanging-card__face--back span { overflow: hidden; font-family: 'LINE Seed Sans TH', system-ui, sans-serif; font-size: 0.68rem; line-height: 1.45; }
@@ -310,7 +316,11 @@ h1, h2, h3 { font-family: 'LINE Seed Sans TH', system-ui, sans-serif; color: #6f
   .letter-content { padding-top: 2.5rem; }
   .letter-designer { grid-template-columns: 1fr; }
   .letter-designer__preview { min-height: 0; }
+  .letter-tree-preview { min-height: 28rem; }
+  .letter-tree-preview__image { width: min(100%, 24rem); }
+  .letter-tree-preview__character { right: 15%; bottom: 7%; width: 2.8rem; height: 2.8rem; font-size: 1.6rem; }
   .letter-designer__controls { padding: 1.1rem; }
+  .letter-designer__controls--white { min-height: 0; }
   .letter-tree-scene { height: 32rem; }
   .letter-tree__top { top: 5rem; }
   .letter-tree__middle { top: 10rem; }

@@ -7,12 +7,14 @@ const LANGUAGE_STORAGE_KEY = 'polarcaptain-language';
 const TREE_CARDS_STORAGE_KEY = 'polarcaptain-tree-cards';
 const CARD_IMAGES = ['/card1.JPG', '/card2.JPG', '/card3.JPG', '/card4.JPG'];
 const DECORATIONS = ['✨', '🎄', '🎁', '❄️'];
+const CHARACTERS = ['🧸', '🐰', '🦌', '⛄'];
 const BACKGROUNDS = ['#d9ecfb', '#f8dfe1', '#f8ebc9', '#dcebdc'];
 
 type TreeCard = {
   id: string;
   card: number;
   decoration: number;
+  character: number;
   background: number;
   message: string;
 };
@@ -22,7 +24,7 @@ const COPY = {
     languageLabel: 'เลือกภาษา', thaiLabel: 'ภาษาไทย', englishLabel: 'ภาษาอังกฤษ',
     brand: 'PolarCaptain🧸', step: 'ขั้นตอน', stepCard: 'เลือกลายการ์ด', stepMessage: 'เขียนข้อความ', stepPreview: 'ดูตัวอย่าง',
     title: 'จดหมายถึงซานต้า', intro: 'เลือกการ์ด เขียนข้อความน่ารัก ๆ แล้วส่งความสุขให้คนพิเศษ',
-    previous: 'การ์ดก่อนหน้า', next: 'การ์ดถัดไป', choose: 'เลือกลายนี้', selected: 'ลายที่เลือก', cardDesign: 'เลือกรูปแบบการ์ด', decoration: 'เลือกของตกแต่ง', background: 'เลือกสีพื้นหลัง',
+    previous: 'การ์ดก่อนหน้า', next: 'การ์ดถัดไป', choose: 'เลือกลายนี้', selected: 'ลายที่เลือก', cardDesign: 'เลือกรูปแบบการ์ด', decoration: 'เลือกของตกแต่ง', character: 'เลือกตัวละคร', background: 'เลือกสีพื้นหลัง',
     messageTitle: 'เขียนข้อความถึงซานต้า', messageHint: 'พิมพ์ข้อความที่อยากเขียนลงบนด้านหลังการ์ด', placeholder: 'ถึงซานต้า... ขอให้คริสต์มาสปีนี้เต็มไปด้วยความสุขนะ 🎄', send: 'ส่งข้อความเพื่อดูตัวอย่าง', back: 'ย้อนกลับ',
     previewTitle: 'การ์ดของคุณพร้อมแล้ว', front: 'ด้านหน้า', backSide: 'ด้านหลัง', share: 'แชร์การ์ด', shareNative: 'แชร์ไปยังแอปอื่น', facebook: 'Facebook', x: 'X', line: 'LINE', edit: 'แก้ไขข้อความ', home: 'กลับหน้าแรก', hang: 'นำการ์ดไปแขวนบนต้นคริสต์มาส', treeTitle: 'การ์ดของคุณแขวนอยู่บนต้นคริสต์มาสแล้ว 🎄', treeHint: 'ข้อความของคุณกลายเป็นของตกแต่งชิ้นพิเศษบนต้นไม้', backPreview: 'กลับไปดูการ์ด', shareText: 'การ์ดคริสต์มาสจาก PolarCaptain', shareCopied: 'คัดลอกข้อความสำหรับแชร์แล้ว',
   },
@@ -30,7 +32,7 @@ const COPY = {
     languageLabel: 'Choose language', thaiLabel: 'Thai', englishLabel: 'English',
     brand: 'PolarCaptain🧸', step: 'Steps', stepCard: 'Choose a card', stepMessage: 'Write a message', stepPreview: 'Preview',
     title: 'A Letter to Santa', intro: 'Choose a card, write a sweet message, and share a little Christmas joy.',
-    previous: 'Previous card', next: 'Next card', choose: 'Choose this design', selected: 'Selected design', cardDesign: 'Choose a card design', decoration: 'Choose decoration', background: 'Choose background color',
+    previous: 'Previous card', next: 'Next card', choose: 'Choose this design', selected: 'Selected design', cardDesign: 'Choose a card design', decoration: 'Choose decoration', character: 'Choose a character', background: 'Choose background color',
     messageTitle: 'Write to Santa', messageHint: 'Type the message you want to place on the back of the card.', placeholder: 'Dear Santa... I hope this Christmas is full of joy 🎄', send: 'Preview my message', back: 'Go back',
     previewTitle: 'Your card is ready', front: 'Front', backSide: 'Back', share: 'Share your card', shareNative: 'Share to another app', facebook: 'Facebook', x: 'X', line: 'LINE', edit: 'Edit message', home: 'Back home', hang: 'Hang my card on the Christmas tree', treeTitle: 'Your card is hanging on the Christmas tree 🎄', treeHint: 'Your message is now a special decoration on the tree', backPreview: 'Back to card preview', shareText: 'A Christmas card from PolarCaptain', shareCopied: 'Share text copied to clipboard',
   },
@@ -50,6 +52,7 @@ export default function LetterPage() {
   const [step, setStep] = useState(1);
   const [selectedCard, setSelectedCard] = useState(0);
   const [selectedDecoration, setSelectedDecoration] = useState(0);
+  const [selectedCharacter, setSelectedCharacter] = useState(0);
   const [selectedBackground, setSelectedBackground] = useState(0);
   const [message, setMessage] = useState('');
   const [previewMessage, setPreviewMessage] = useState('');
@@ -93,6 +96,7 @@ export default function LetterPage() {
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       card: selectedCard,
       decoration: selectedDecoration,
+      character: selectedCharacter,
       background: selectedBackground,
       message: nextMessage,
     };
@@ -142,14 +146,11 @@ export default function LetterPage() {
 
       {step === 1 && <div className="letter-panel">
         <div className="letter-designer">
-          <div className="letter-designer__preview">
-            <div className="letter-card-preview" style={{ backgroundColor: BACKGROUNDS[selectedBackground] }}>
-              <img src={CARD_IMAGES[selectedCard]} alt={`${copy.selected} ${selectedCard + 1}`} />
-              <span aria-hidden="true" className="letter-card-preview__decoration">{DECORATIONS[selectedDecoration]}</span>
-            </div>
-            <p className="letter-card-count">{selectedCard + 1} / {CARD_IMAGES.length}</p>
+          <div className="letter-designer__preview letter-tree-preview">
+            <img className="letter-tree-preview__image" src="/christmas-tree.png" alt="ต้นคริสต์มาสตกแต่ง" />
+            <span aria-hidden="true" className="letter-tree-preview__character">{CHARACTERS[selectedCharacter]}</span>
           </div>
-          <aside className="letter-designer__controls" aria-label={copy.stepCard}>
+          <aside className="letter-designer__controls letter-designer__controls--white" aria-label={copy.stepCard}>
             <div className="letter-choice-group">
               <h2>{copy.cardDesign}</h2>
               <div className="letter-choice-grid letter-choice-grid--cards">
@@ -160,6 +161,12 @@ export default function LetterPage() {
               <h2>{copy.decoration}</h2>
               <div className="letter-choice-grid">
                 {DECORATIONS.map((decoration, index) => <button aria-label={decoration} aria-pressed={selectedDecoration === index} className={`letter-choice letter-choice--swatch ${selectedDecoration === index ? 'letter-choice--active' : ''}`} key={decoration} onClick={() => setSelectedDecoration(index)} type="button">{decoration}</button>)}
+              </div>
+            </div>
+            <div className="letter-choice-group">
+              <h2>{copy.character}</h2>
+              <div className="letter-choice-grid">
+                {CHARACTERS.map((character, index) => <button aria-label={`${copy.character} ${index + 1}`} aria-pressed={selectedCharacter === index} className={`letter-choice letter-choice--swatch ${selectedCharacter === index ? 'letter-choice--active' : ''}`} key={character} onClick={() => setSelectedCharacter(index)} type="button">{character}</button>)}
               </div>
             </div>
             <div className="letter-choice-group">
@@ -222,6 +229,7 @@ export default function LetterPage() {
               <span className="letter-hanging-card__face letter-hanging-card__face--front" style={{ backgroundColor: BACKGROUNDS[treeCard.background] }}>
                 <img src={CARD_IMAGES[treeCard.card]} alt="" />
                 <span aria-hidden="true">{DECORATIONS[treeCard.decoration]}</span>
+                <span aria-hidden="true" className="letter-hanging-card__character">{CHARACTERS[treeCard.character ?? 0]}</span>
               </span>
               <span className="letter-hanging-card__face letter-hanging-card__face--back" style={{ backgroundColor: BACKGROUNDS[treeCard.background] }}>
                 <strong>PolarCaptain ✦</strong>
