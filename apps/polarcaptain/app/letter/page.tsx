@@ -1,40 +1,33 @@
 'use client';
 
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
 
 type Language = 'th' | 'en';
+type TreeCard = { id: string; card: number; cardDecoration: number; treeDecoration: number; message: string };
+
 const LANGUAGE_STORAGE_KEY = 'polarcaptain-language';
 const TREE_CARDS_STORAGE_KEY = 'polarcaptain-tree-cards';
 const CARD_IMAGES = ['/card1.JPG', '/card2.JPG', '/card3.JPG', '/card4.JPG'];
-const DECORATIONS = ['✨', '🎄', '🎁', '❄️'];
-const CHARACTERS = ['🧸', '🐰', '🦌', '⛄'];
-const BACKGROUNDS = ['#d9ecfb', '#f8dfe1', '#f8ebc9', '#dcebdc'];
-
-type TreeCard = {
-  id: string;
-  card: number;
-  decoration: number;
-  character: number;
-  background: number;
-  message: string;
-};
+const CARD_DECORATIONS = ['✨', '🎀', '🎁', '❄️'];
+const TREE_DECORATIONS = ['🎀', '⭐', '🔔', '🍬'];
+const TREE_DECORATION_POSITIONS = [
+  { left: '27%', top: '27%' }, { left: '48%', top: '23%' }, { left: '68%', top: '30%' },
+  { left: '36%', top: '43%' }, { left: '59%', top: '48%' }, { left: '76%', top: '55%' },
+  { left: '23%', top: '62%' }, { left: '48%', top: '68%' }, { left: '69%', top: '73%' },
+];
 
 const COPY = {
   th: {
-    languageLabel: 'เลือกภาษา', thaiLabel: 'ภาษาไทย', englishLabel: 'ภาษาอังกฤษ',
-    brand: 'PolarCaptain🧸', step: 'ขั้นตอน', stepCard: 'เลือกลายการ์ด', stepMessage: 'เขียนข้อความ', stepPreview: 'ดูตัวอย่าง',
-    title: 'จดหมายถึงซานต้า', intro: 'เลือกการ์ด เขียนข้อความน่ารัก ๆ แล้วส่งความสุขให้คนพิเศษ',
-    previous: 'การ์ดก่อนหน้า', next: 'การ์ดถัดไป', choose: 'เลือกลายนี้', selected: 'ลายที่เลือก', cardDesign: 'เลือกรูปแบบการ์ด', decoration: 'เลือกของตกแต่ง', character: 'เลือกตัวละคร', background: 'เลือกสีพื้นหลัง',
-    messageTitle: 'เขียนข้อความถึงซานต้า', messageHint: 'พิมพ์ข้อความที่อยากเขียนลงบนด้านหลังการ์ด', placeholder: 'ถึงซานต้า... ขอให้คริสต์มาสปีนี้เต็มไปด้วยความสุขนะ 🎄', send: 'ส่งข้อความเพื่อดูตัวอย่าง', back: 'ย้อนกลับ',
-    previewTitle: 'การ์ดของคุณพร้อมแล้ว', front: 'ด้านหน้า', backSide: 'ด้านหลัง', share: 'แชร์การ์ด', shareNative: 'แชร์ไปยังแอปอื่น', facebook: 'Facebook', x: 'X', line: 'LINE', edit: 'แก้ไขข้อความ', home: 'กลับหน้าแรก', hang: 'นำการ์ดไปแขวนบนต้นคริสต์มาส', treeTitle: 'การ์ดของคุณแขวนอยู่บนต้นคริสต์มาสแล้ว 🎄', treeHint: 'ข้อความของคุณกลายเป็นของตกแต่งชิ้นพิเศษบนต้นไม้', backPreview: 'กลับไปดูการ์ด', shareText: 'การ์ดคริสต์มาสจาก PolarCaptain', shareCopied: 'คัดลอกข้อความสำหรับแชร์แล้ว',
+    languageLabel: 'เลือกภาษา', thaiLabel: 'ภาษาไทย', englishLabel: 'ภาษาอังกฤษ', brand: 'PolarCaptain🧸', step: 'ขั้นตอน',
+    stepCard: 'เลือกลายการ์ด', stepMessage: 'เขียนข้อความ', stepTree: 'แขวนบนต้นคริสต์มาส', title: 'จดหมายถึงซานต้า', intro: 'เลือกการ์ด เขียนข้อความ แล้วนำไปแขวนบนต้นคริสต์มาส',
+    cardDesign: 'เลือกรูปแบบการ์ด', selected: 'ลายที่เลือก', choose: 'เลือกลายนี้', messageTitle: 'เขียนข้อความด้านหลังการ์ด', messageHint: 'พลิกการ์ดแล้วเขียนข้อความน่ารัก ๆ ของคุณลงไป', placeholder: 'ถึงซานต้า... ขอให้คริสต์มาสปีนี้เต็มไปด้วยความสุขนะ 🎄',
+    flip: 'พลิกการ์ด', flipBack: 'กลับด้านหน้า', cardDecoration: 'เลือก emoji ตกแต่งการ์ด', confirm: 'ยืนยันและนำไปแขวน', treeTitle: 'ต้นคริสต์มาสของพวกเรา 🎄', treeHint: 'เลือกของตกแต่ง แล้วดูการ์ดของคุณแขวนอยู่บนต้นไม้', treeDecoration: 'เลือกของตกแต่งบนต้นไม้', back: 'ย้อนกลับ', shareNative: 'แชร์ไปยังแอปอื่น', shareText: 'การ์ดคริสต์มาสจาก PolarCaptain', shareCopied: 'คัดลอกข้อความสำหรับแชร์แล้ว', home: 'กลับหน้าแรก',
   },
   en: {
-    languageLabel: 'Choose language', thaiLabel: 'Thai', englishLabel: 'English',
-    brand: 'PolarCaptain🧸', step: 'Steps', stepCard: 'Choose a card', stepMessage: 'Write a message', stepPreview: 'Preview',
-    title: 'A Letter to Santa', intro: 'Choose a card, write a sweet message, and share a little Christmas joy.',
-    previous: 'Previous card', next: 'Next card', choose: 'Choose this design', selected: 'Selected design', cardDesign: 'Choose a card design', decoration: 'Choose decoration', character: 'Choose a character', background: 'Choose background color',
-    messageTitle: 'Write to Santa', messageHint: 'Type the message you want to place on the back of the card.', placeholder: 'Dear Santa... I hope this Christmas is full of joy 🎄', send: 'Preview my message', back: 'Go back',
-    previewTitle: 'Your card is ready', front: 'Front', backSide: 'Back', share: 'Share your card', shareNative: 'Share to another app', facebook: 'Facebook', x: 'X', line: 'LINE', edit: 'Edit message', home: 'Back home', hang: 'Hang my card on the Christmas tree', treeTitle: 'Your card is hanging on the Christmas tree 🎄', treeHint: 'Your message is now a special decoration on the tree', backPreview: 'Back to card preview', shareText: 'A Christmas card from PolarCaptain', shareCopied: 'Share text copied to clipboard',
+    languageLabel: 'Choose language', thaiLabel: 'Thai', englishLabel: 'English', brand: 'PolarCaptain🧸', step: 'Steps',
+    stepCard: 'Choose a card', stepMessage: 'Write a message', stepTree: 'Hang on the tree', title: 'A Letter to Santa', intro: 'Choose a card, write a message, and hang it on the Christmas tree.',
+    cardDesign: 'Choose a card design', selected: 'Selected design', choose: 'Choose this design', messageTitle: 'Write on the back of the card', messageHint: 'Flip the card and write your own little message.', placeholder: 'Dear Santa... I hope this Christmas is full of joy 🎄',
+    flip: 'Flip the card', flipBack: 'Show the front', cardDecoration: 'Choose a card emoji', confirm: 'Confirm and hang it', treeTitle: 'Our Christmas tree 🎄', treeHint: 'Choose decorations and see your card hanging on the tree.', treeDecoration: 'Choose tree decorations', back: 'Go back', shareNative: 'Share to another app', shareText: 'A Christmas card from PolarCaptain', shareCopied: 'Share text copied to clipboard', home: 'Back home',
   },
 } as const;
 
@@ -51,66 +44,66 @@ export default function LetterPage() {
   const [languageLoaded, setLanguageLoaded] = useState(false);
   const [step, setStep] = useState(1);
   const [selectedCard, setSelectedCard] = useState(0);
-  const [selectedDecoration, setSelectedDecoration] = useState(0);
-  const [selectedCharacter, setSelectedCharacter] = useState(0);
-  const selectedBackground = 0;
+  const [cardDecoration, setCardDecoration] = useState(0);
+  const [treeDecoration, setTreeDecoration] = useState(0);
   const [message, setMessage] = useState('');
-  const [previewMessage, setPreviewMessage] = useState('');
   const [treeCards, setTreeCards] = useState<TreeCard[]>([]);
-  const [flippedCardId, setFlippedCardId] = useState<string | null>(null);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [flippedTreeCard, setFlippedTreeCard] = useState<string | null>(null);
   const copy = COPY[language];
   const shareUrl = useMemo(() => typeof window === 'undefined' ? '' : window.location.href, []);
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (stored === 'th' || stored === 'en') setLanguage(stored);
+    const storedLanguage = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    if (storedLanguage === 'th' || storedLanguage === 'en') setLanguage(storedLanguage);
     setLanguageLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (languageLoaded) window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
-  }, [language, languageLoaded]);
-
-  useEffect(() => {
-    const stored = window.localStorage.getItem(TREE_CARDS_STORAGE_KEY);
-    if (!stored) return;
+    const storedCards = window.localStorage.getItem(TREE_CARDS_STORAGE_KEY);
+    if (!storedCards) return;
     try {
-      const parsed = JSON.parse(stored) as TreeCard[];
+      const parsed = JSON.parse(storedCards) as TreeCard[];
       if (Array.isArray(parsed)) setTreeCards(parsed);
     } catch {
       window.localStorage.removeItem(TREE_CARDS_STORAGE_KEY);
     }
   }, []);
 
-  const submitMessage = () => {
-    const nextMessage = message.trim();
-    if (!nextMessage) return;
-    setPreviewMessage(nextMessage);
-    setStep(3);
+  useEffect(() => {
+    if (languageLoaded) window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+  }, [language, languageLoaded]);
+
+  const toggleFlip = () => setIsFlipped((current) => !current);
+  const handleFlipKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      toggleFlip();
+    }
   };
 
-  const hangCard = () => {
-    const nextMessage = message.trim() || previewMessage.trim();
-    if (!nextMessage) return;
-    const nextCard: TreeCard = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      card: selectedCard,
-      decoration: selectedDecoration,
-      character: selectedCharacter,
-      background: selectedBackground,
-      message: nextMessage,
-    };
+  const confirmCard = () => {
+    const trimmedMessage = message.trim();
+    if (!trimmedMessage) return;
+    const newCard: TreeCard = { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, card: selectedCard, cardDecoration, treeDecoration, message: trimmedMessage };
     setTreeCards((current) => {
-      const nextCards = [...current, nextCard];
+      const nextCards = [...current, newCard];
       window.localStorage.setItem(TREE_CARDS_STORAGE_KEY, JSON.stringify(nextCards));
       return nextCards;
     });
-    setFlippedCardId(null);
-    setStep(4);
+    setFlippedTreeCard(null);
+    setStep(3);
+  };
+
+  const chooseTreeDecoration = (index: number) => {
+    setTreeDecoration(index);
+    setTreeCards((current) => {
+      if (current.length === 0) return current;
+      const nextCards = current.map((card, cardIndex) => cardIndex === current.length - 1 ? { ...card, treeDecoration: index } : card);
+      window.localStorage.setItem(TREE_CARDS_STORAGE_KEY, JSON.stringify(nextCards));
+      return nextCards;
+    });
   };
 
   const shareCard = async () => {
-    const text = `${copy.shareText}: “${previewMessage}”`;
+    const text = `${copy.shareText}: “${message}”`;
     if (navigator.share) {
       await navigator.share({ title: copy.shareText, text, url: shareUrl });
       return;
@@ -119,124 +112,22 @@ export default function LetterPage() {
     window.alert(copy.shareCopied);
   };
 
-  const socialLinks = {
-    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
-    x: `https://twitter.com/intent/tweet?text=${encodeURIComponent(`${copy.shareText}: ${previewMessage}`)}&url=${encodeURIComponent(shareUrl)}`,
-    line: `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(previewMessage)}`,
-  };
-
   return <main className="letter-page min-h-screen px-4 py-8 sm:px-8">
     <header className="site-nav relative z-10 mx-auto max-w-5xl" aria-label="Main navigation">
       <a className="site-nav__brand" href="/">{copy.brand}</a>
       <div className="site-nav__actions"><LanguageSwitcher language={language} onChange={setLanguage} /></div>
     </header>
-
     <section className="letter-content" aria-labelledby="letter-title">
       <p className="doodle-label text-sm font-bold uppercase tracking-[0.3em]">PolarCaptain Mail</p>
       <h1 className="giveaway-title mt-4" id="letter-title">{copy.title}</h1>
       <p className="giveaway-intro">{copy.intro}</p>
+      <div className="letter-stepper" aria-label={copy.step}>{[copy.stepCard, copy.stepMessage, copy.stepTree].map((label, index) => <div className={`letter-step ${step === index + 1 ? 'letter-step--active' : ''}`} key={label}><span>{index + 1}</span>{label}</div>)}</div>
 
-      <div className="letter-stepper" aria-label={copy.step}>
-        {[copy.stepCard, copy.stepMessage, copy.stepPreview].map((label, index) => (
-          <div className={`letter-step ${step === index + 1 ? 'letter-step--active' : ''}`} key={label}>
-            <span>{index + 1}</span>{label}
-          </div>
-        ))}
-      </div>
+      {step === 1 && <div className="letter-panel"><div className="letter-designer letter-designer--card"><div className="letter-card-stage"><div className="letter-card-preview"><img src={CARD_IMAGES[selectedCard]} alt={`${copy.selected} ${selectedCard + 1}`} /></div></div><aside className="letter-designer__controls letter-designer__controls--white" aria-label={copy.cardDesign}><div className="letter-choice-group"><h2>{copy.cardDesign}</h2><div className="letter-choice-grid letter-choice-grid--cards">{CARD_IMAGES.map((image, index) => <button aria-label={`${copy.selected} ${index + 1}`} aria-pressed={selectedCard === index} className={`letter-choice letter-choice--card ${selectedCard === index ? 'letter-choice--active' : ''}`} key={image} onClick={() => setSelectedCard(index)} type="button"><img src={image} alt="" /><span>{index + 1}</span></button>)}</div></div><button className="doodle-button doodle-button--dark letter-designer__submit px-7 py-3 font-bold" onClick={() => setStep(2)} type="button">{copy.choose}</button></aside></div></div>}
 
-      {step === 1 && <div className="letter-panel">
-        <div className="letter-designer">
-          <div className="letter-designer__preview letter-tree-preview">
-            <img className="letter-tree-preview__image" src="/christmas-tree.png" alt="ต้นคริสต์มาสตกแต่ง" />
-            <span aria-hidden="true" className="letter-tree-preview__character">{CHARACTERS[selectedCharacter]}</span>
-          </div>
-          <aside className="letter-designer__controls letter-designer__controls--white" aria-label={copy.stepCard}>
-            <div className="letter-choice-group">
-              <h2>{copy.cardDesign}</h2>
-              <div className="letter-choice-grid letter-choice-grid--cards">
-                {CARD_IMAGES.map((image, index) => <button aria-label={`${copy.selected} ${index + 1}`} aria-pressed={selectedCard === index} className={`letter-choice letter-choice--card ${selectedCard === index ? 'letter-choice--active' : ''}`} key={image} onClick={() => setSelectedCard(index)} type="button"><img src={image} alt="" /><span>{index + 1}</span></button>)}
-              </div>
-            </div>
-            <div className="letter-choice-group">
-              <h2>{copy.decoration}</h2>
-              <div className="letter-choice-grid">
-                {DECORATIONS.map((decoration, index) => <button aria-label={decoration} aria-pressed={selectedDecoration === index} className={`letter-choice letter-choice--swatch ${selectedDecoration === index ? 'letter-choice--active' : ''}`} key={decoration} onClick={() => setSelectedDecoration(index)} type="button">{decoration}</button>)}
-              </div>
-            </div>
-            <div className="letter-choice-group">
-              <h2>{copy.character}</h2>
-              <div className="letter-choice-grid">
-                {CHARACTERS.map((character, index) => <button aria-label={`${copy.character} ${index + 1}`} aria-pressed={selectedCharacter === index} className={`letter-choice letter-choice--swatch ${selectedCharacter === index ? 'letter-choice--active' : ''}`} key={character} onClick={() => setSelectedCharacter(index)} type="button">{character}</button>)}
-              </div>
-            </div>
-            <button className="doodle-button doodle-button--dark letter-designer__submit px-7 py-3 font-bold" onClick={() => setStep(2)} type="button">{copy.choose}</button>
-          </aside>
-        </div>
-      </div>}
+      {step === 2 && <div className="letter-panel letter-writing-panel"><div className="letter-writing-layout"><div className="letter-writing-stage"><div aria-label={isFlipped ? copy.flipBack : copy.flip} className={`letter-flip-card ${isFlipped ? 'letter-flip-card--flipped' : ''}`} onClick={toggleFlip} onKeyDown={handleFlipKeyDown} role="button" tabIndex={0}><div className="letter-flip-card__inner"><div className="letter-flip-card__face letter-flip-card__face--front"><img src={CARD_IMAGES[selectedCard]} alt={`${copy.selected} ${selectedCard + 1}`} /><span>{copy.flip}</span></div><div className="letter-flip-card__face letter-flip-card__face--back" onClick={(event) => event.stopPropagation()}><label htmlFor="letter-message-input">{copy.messageTitle}</label><textarea id="letter-message-input" aria-label={copy.messageTitle} onChange={(event) => setMessage(event.target.value)} placeholder={copy.placeholder} value={message} /><span className="letter-writing-paper__mark" aria-hidden="true">{CARD_DECORATIONS[cardDecoration]}</span></div></div></div><button className="doodle-button px-5 py-2 font-bold" onClick={toggleFlip} type="button">{isFlipped ? copy.flipBack : copy.flip}</button></div><aside className="letter-designer__controls letter-designer__controls--white"><div className="letter-choice-group"><h2>{copy.cardDecoration}</h2><div className="letter-choice-grid">{CARD_DECORATIONS.map((decoration, index) => <button aria-label={decoration} aria-pressed={cardDecoration === index} className={`letter-choice letter-choice--swatch ${cardDecoration === index ? 'letter-choice--active' : ''}`} key={decoration} onClick={() => setCardDecoration(index)} type="button">{decoration}</button>)}</div></div><button className="doodle-button doodle-button--dark letter-designer__submit px-7 py-3 font-bold" disabled={!message.trim()} onClick={confirmCard} type="button">{copy.confirm}</button><button className="doodle-button px-6 py-2 font-bold" onClick={() => setStep(1)} type="button">{copy.back}</button></aside></div></div>}
 
-      {step === 2 && <div className="letter-panel letter-message-panel">
-        <h2>{copy.messageTitle}</h2>
-        <p>{copy.messageHint}</p>
-        <textarea aria-label={copy.messageTitle} className="letter-message-input" onChange={(event) => setMessage(event.target.value)} placeholder={copy.placeholder} rows={7} value={message} />
-        <div className="letter-panel-actions">
-          <button className="doodle-button px-6 py-3 font-bold" onClick={() => setStep(1)} type="button">{copy.back}</button>
-          <button className="doodle-button doodle-button--dark px-6 py-3 font-bold" disabled={!message.trim()} onClick={submitMessage} type="button">{copy.send}</button>
-        </div>
-      </div>}
-
-      {step === 3 && <div className="letter-panel">
-        <h2>{copy.previewTitle}</h2>
-        <div className="letter-preview-grid">
-          <article><p>{copy.front}</p><div className="letter-front-preview" style={{ backgroundColor: BACKGROUNDS[selectedBackground] }}><img src={CARD_IMAGES[selectedCard]} alt={`${copy.front} ${selectedCard + 1}`} /><span aria-hidden="true">{DECORATIONS[selectedDecoration]}</span></div></article>
-          <article><p>{copy.backSide}</p><div className="letter-card-back"><span>PolarCaptain ✦</span><p>{previewMessage}</p><small>With love, from Christmas Village</small></div></article>
-        </div>
-        <div className="letter-share">
-          <h3>{copy.share}</h3>
-          <div className="letter-share__buttons">
-            <button className="doodle-button doodle-button--dark px-5 py-2 font-bold" onClick={() => void shareCard()} type="button">↗ {copy.shareNative}</button>
-            <a className="letter-social letter-social--facebook" href={socialLinks.facebook} rel="noreferrer" target="_blank">f {copy.facebook}</a>
-            <a className="letter-social letter-social--x" href={socialLinks.x} rel="noreferrer" target="_blank">𝕏 {copy.x}</a>
-            <a className="letter-social letter-social--line" href={socialLinks.line} rel="noreferrer" target="_blank">◉ {copy.line}</a>
-          </div>
-        </div>
-        <div className="letter-panel-actions">
-          <button className="doodle-button px-6 py-3 font-bold" onClick={() => setStep(2)} type="button">{copy.edit}</button>
-          <button className="doodle-button doodle-button--dark px-6 py-3 font-bold" onClick={hangCard} type="button">🎄 {copy.hang}</button>
-          <a className="doodle-button doodle-button--dark px-6 py-3 font-bold" href="/">{copy.home}</a>
-        </div>
-      </div>}
-
-      {step === 4 && <div className="letter-panel letter-tree-panel">
-        <h2>{copy.treeTitle}</h2>
-        <p className="letter-tree-hint">{copy.treeHint}</p>
-        <div className="letter-tree-scene" aria-label={copy.treeTitle}>
-          <div className="letter-tree__star" aria-hidden="true">★</div>
-          <div className="letter-tree__top" aria-hidden="true" />
-          <div className="letter-tree__middle" aria-hidden="true" />
-          <div className="letter-tree__bottom" aria-hidden="true" />
-          <div className="letter-tree__trunk" aria-hidden="true" />
-          <div className="letter-tree__lights" aria-hidden="true">• • • • •</div>
-          {treeCards.map((treeCard, index) => <button aria-label={`${copy.front} ${index + 1}`} className={`letter-hanging-card ${flippedCardId === treeCard.id ? 'letter-hanging-card--flipped' : ''}`} key={treeCard.id} onClick={() => setFlippedCardId((current) => current === treeCard.id ? null : treeCard.id)} style={{ '--card-left': `${[24, 50, 73, 36, 62, 15][index % 6]}%`, '--card-top': `${[27, 34, 23, 49, 53, 43][index % 6]}%`, '--card-rotate': `${[-8, 5, -4, 7, -6, 3][index % 6]}deg` } as CSSProperties} type="button">
-            <span className="letter-hanging-card__string" aria-hidden="true" />
-            <span className="letter-hanging-card__pin" aria-hidden="true">●</span>
-            <span className="letter-hanging-card__inner">
-              <span className="letter-hanging-card__face letter-hanging-card__face--front" style={{ backgroundColor: BACKGROUNDS[treeCard.background] }}>
-                <img src={CARD_IMAGES[treeCard.card]} alt="" />
-                <span aria-hidden="true">{DECORATIONS[treeCard.decoration]}</span>
-                <span aria-hidden="true" className="letter-hanging-card__character">{CHARACTERS[treeCard.character ?? 0]}</span>
-              </span>
-              <span className="letter-hanging-card__face letter-hanging-card__face--back" style={{ backgroundColor: BACKGROUNDS[treeCard.background] }}>
-                <strong>PolarCaptain ✦</strong>
-                <span>{treeCard.message}</span>
-              </span>
-            </span>
-          </button>)}
-        </div>
-        <div className="letter-panel-actions">
-          <button className="doodle-button px-6 py-3 font-bold" onClick={() => setStep(3)} type="button">{copy.backPreview}</button>
-          <button className="doodle-button doodle-button--dark px-6 py-3 font-bold" onClick={() => void shareCard()} type="button">↗ {copy.shareNative}</button>
-        </div>
-      </div>}
+      {step === 3 && <div className="letter-panel letter-tree-panel"><h2>{copy.treeTitle}</h2><p className="letter-tree-hint">{copy.treeHint}</p><div className="letter-tree-layout"><div className="letter-tree-canvas" aria-label={copy.treeTitle}><img className="letter-tree-canvas__image" src="/christmas-tree.png" alt="ต้นคริสต์มาส" />{TREE_DECORATION_POSITIONS.map((position, index) => <span aria-hidden="true" className="letter-tree-ornament" key={`${position.left}-${position.top}`} style={{ ...position, '--ornament-delay': `${index * 0.12}s` } as CSSProperties}>{TREE_DECORATIONS[treeDecoration]}</span>)}{treeCards.map((treeCard, index) => <div aria-label={`${copy.selected} ${index + 1}`} className={`letter-hanging-card ${flippedTreeCard === treeCard.id ? 'letter-hanging-card--flipped' : ''}`} key={treeCard.id} onClick={() => setFlippedTreeCard((current) => current === treeCard.id ? null : treeCard.id)} role="button" tabIndex={0} style={{ '--card-left': `${[24, 50, 73, 36, 62, 15][index % 6]}%`, '--card-top': `${[27, 34, 23, 49, 53, 43][index % 6]}%`, '--card-rotate': `${[-8, 5, -4, 7, -6, 3][index % 6]}deg` } as CSSProperties}><span className="letter-hanging-card__string" aria-hidden="true" /><span className="letter-hanging-card__pin" aria-hidden="true">●</span><span className="letter-hanging-card__inner"><span className="letter-hanging-card__face letter-hanging-card__face--front"><img src={CARD_IMAGES[treeCard.card]} alt="" /><span>{CARD_DECORATIONS[treeCard.cardDecoration]}</span></span><span className="letter-hanging-card__face letter-hanging-card__face--back"><strong>PolarCaptain ✦</strong><span>{treeCard.message}</span></span></span></div>)}</div><aside className="letter-tree-controls"><h2>{copy.treeDecoration}</h2><div className="letter-choice-grid">{TREE_DECORATIONS.map((decoration, index) => <button aria-label={decoration} aria-pressed={treeDecoration === index} className={`letter-choice letter-choice--swatch ${treeDecoration === index ? 'letter-choice--active' : ''}`} key={decoration} onClick={() => chooseTreeDecoration(index)} type="button">{decoration}</button>)}</div><div className="letter-panel-actions"><button className="doodle-button doodle-button--dark px-5 py-2 font-bold" onClick={() => void shareCard()} type="button">↗ {copy.shareNative}</button><a className="doodle-button px-5 py-2 font-bold" href="/">{copy.home}</a></div></aside></div></div>}
     </section>
   </main>;
 }
