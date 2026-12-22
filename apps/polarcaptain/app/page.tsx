@@ -25,6 +25,7 @@ type Phase =
   | 'error';
 type Language = 'th' | 'en';
 const PHOTO_COUNT = CHRISTMAS_FRAME.slots.length;
+const LANGUAGE_STORAGE_KEY = 'polarcaptain-language';
 const COPY = {
   th: {
     languageLabel: 'เลือกภาษา',
@@ -34,9 +35,12 @@ const COPY = {
     photobooth: 'Photobooth',
     about: 'เกี่ยวกับ',
     giveaway: 'ของขวัญ',
+    menuOpen: 'เปิดเมนู',
+    menuClose: 'ปิดเมนู',
     heroKicker: 'PolarCaptain Village',
     heroTitle: 'ช่วงเวลาคริสต์มาสของเรา',
-    heroDescription: 'เลือกกิจกรรมที่อยากทำ แล้วเก็บความทรงจำเล็ก ๆ กลับบ้าน',
+    heroDescriptionLine1: 'เลือกกิจกรรมที่อยากทำ',
+    heroDescriptionLine2: 'แล้วเก็บความทรงจำเล็ก ๆ กลับบ้าน',
     featureSelectionTitle: 'เลือกฟีเจอร์ที่อยากเล่น',
     christmasTopAlt: 'ภาพตกแต่งคริสต์มาสของ PolarCaptain',
     letterTitle: 'เขียนจดหมายถึงซานต้า',
@@ -91,9 +95,12 @@ const COPY = {
     photobooth: 'Photobooth',
     about: 'About',
     giveaway: 'Giveaway',
+    menuOpen: 'Open menu',
+    menuClose: 'Close menu',
     heroKicker: 'PolarCaptain Village',
     heroTitle: 'Christmas moments made for you',
-    heroDescription: 'Choose a little activity and take a memory home with you.',
+    heroDescriptionLine1: 'Choose a little activity',
+    heroDescriptionLine2: 'and take a memory home with you.',
     featureSelectionTitle: 'Choose a feature',
     christmasTopAlt: 'PolarCaptain Christmas artwork',
     letterTitle: 'Write a letter to Santa',
@@ -245,9 +252,9 @@ function HeroPhotoBooth({ language }: { language: Language }) {
         alt={copy.christmasTopAlt}
       /> */}
       <div className="hero-copy hero-copy--centered">
-        <p className="doodle-label text-sm font-bold uppercase tracking-[0.3em]">
+        {/* <p className="doodle-label text-sm font-bold uppercase tracking-[0.3em]">
           {copy.heroKicker}
-        </p>
+        </p> */}
         <h1
           className="photobooth-title mt-3 text-4xl font-black tracking-tight sm:text-6xl"
           id="hero-title"
@@ -255,7 +262,9 @@ function HeroPhotoBooth({ language }: { language: Language }) {
           {copy.heroTitle} <span aria-hidden="true">🎄</span>
         </h1>
         <p className="hero-copy__description mt-4 max-w-xl text-base text-[#795f52] sm:text-lg">
-          {copy.heroDescription}
+          <span>{copy.heroDescriptionLine1}</span>
+          <br className="hero-copy__mobile-break" />{' '}
+          <span>{copy.heroDescriptionLine2}</span>
         </p>
       </div>
 
@@ -436,8 +445,24 @@ export default function PolarCaptainPage() {
   const [error, setError] = useState<string | null>(null);
   const [showMobileSaveGuide, setShowMobileSaveGuide] = useState(false);
   const [uploadTargetIndex, setUploadTargetIndex] = useState<number | null>(null);
+  const [isNavOpen, setIsNavOpen] = useState(false);
   const [language, setLanguage] = useState<Language>('th');
+  const [languageLoaded, setLanguageLoaded] = useState(false);
   const copy = COPY[language];
+
+  useEffect(() => {
+    const storedLanguage = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    if (storedLanguage === 'th' || storedLanguage === 'en') {
+      setLanguage(storedLanguage);
+    }
+    setLanguageLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (languageLoaded) {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    }
+  }, [language, languageLoaded]);
 
   const openUploadPicker = (targetIndex: number | null = null) => {
     setUploadTargetIndex(targetIndex);
@@ -701,21 +726,32 @@ export default function PolarCaptainPage() {
         id="top"
         aria-label="Main navigation"
       >
-        <a className="site-nav__brand" href="#top">
-          PolarCaptain 🧸
-        </a>
+        <div className="site-nav__identity">
+          <a className="site-nav__brand" href="#top">
+            PolarCaptain 🧸
+          </a>
+          <button
+            aria-expanded={isNavOpen}
+            aria-label={isNavOpen ? copy.menuClose : copy.menuOpen}
+            className="site-nav__toggle"
+            onClick={() => setIsNavOpen((open) => !open)}
+            type="button"
+          >
+            <span aria-hidden="true">{isNavOpen ? '×' : '☰'}</span>
+          </button>
+        </div>
         <div className="site-nav__actions">
-          <nav className="site-nav__links" aria-label="Primary">
-            <a className="site-nav__link" href="/">
+          <nav className={`site-nav__links ${isNavOpen ? 'site-nav__links--open' : ''}`} aria-label="Primary">
+            <a className="site-nav__link" href="/" onClick={() => setIsNavOpen(false)}>
               {copy.village}
             </a>
-            <a className="site-nav__link" href="/photobooth">
+            <a className="site-nav__link" href="/photobooth" onClick={() => setIsNavOpen(false)}>
               {copy.photobooth}
             </a>
-            <a className="site-nav__link" href="/giveaway">
+            <a className="site-nav__link" href="/giveaway" onClick={() => setIsNavOpen(false)}>
               {copy.giveaway}
             </a>
-            <a className="site-nav__link" href="#about">
+            <a className="site-nav__link" href="#about" onClick={() => setIsNavOpen(false)}>
               {copy.about}
             </a>
 
