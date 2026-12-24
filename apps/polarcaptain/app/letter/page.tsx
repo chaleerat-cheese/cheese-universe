@@ -57,19 +57,14 @@ const TREE_DECORATIONS = ['🎀', '⭐', '🧸', '🍬'];
 const TREE_BACKGROUNDS = [
   { base: '#f7e9c7', stripe: '#b8dbe8' },
   { base: '#d9ecfb', stripe: '#fffaf0' },
-  { base: '#f8dfe1', stripe: '#f6b7bd' },
+  { base: '#ffe9a2', stripe: '#ffaeae' },
   { base: '#dcebdc', stripe: '#a8d5c0' },
+  { base: '#fefff3', stripe: '#fffaec', image: '/star-bg.png' },
 ];
-const TREE_DECORATION_POSITIONS = [
-  { left: '27%', top: '27%' },
-  { left: '48%', top: '23%' },
-  { left: '68%', top: '30%' },
-  { left: '36%', top: '43%' },
-  { left: '59%', top: '48%' },
-  { left: '76%', top: '55%' },
-  { left: '23%', top: '62%' },
-  { left: '48%', top: '68%' },
-  { left: '69%', top: '73%' },
+const EXPORT_FRAME_COLORS = [
+  { label: 'แดง', color: '#c94c4c' },
+  { label: 'ฟ้า', color: '#75b9d4' },
+  { label: 'ดำ', color: '#2f3035' },
 ];
 type TreeOrnamentPosition = {
   left: number;
@@ -77,12 +72,6 @@ type TreeOrnamentPosition = {
   type?: 'emoji' | 'card';
   value?: number;
 };
-const DEFAULT_TREE_ORNAMENTS: TreeOrnamentPosition[] =
-  TREE_DECORATION_POSITIONS.map((position) => ({
-    left: Number.parseFloat(position.left),
-    top: Number.parseFloat(position.top),
-  }));
-
 const COPY = {
   th: {
     languageLabel: 'เลือกภาษา',
@@ -133,11 +122,12 @@ const COPY = {
     saveSuccess: 'บันทึกสำเร็จแล้ว 🎄',
     saveSuccessHint: 'ภาพต้นคริสต์มาสของคุณพร้อมแชร์แล้ว',
     saveTagHint:
-      'ฝากแท็กมาอวดที่ IG: polarcaptain หรือ IG: bbbabycheese ด้วยน้า',
+      'ฝากแท็กมาอวดที่ IG: polarcaptain \n หรือ IG: bbbabycheese ด้วยน้า',
     downloadImage: 'ดาวน์โหลดรูปภาพ',
     close: 'ปิด',
     shareText: 'การ์ดคริสต์มาสจาก PolarCaptain',
     shareDownloaded: 'สร้างรูปการ์ดแล้ว กำลังดาวน์โหลดให้คุณ',
+    editTree: 'ย้อนกลับไปแก้ไขต้นคริสต์มาส',
     home: 'กลับหน้าแรก',
     navVillage: 'หน้าแรก',
     navPhotobooth: 'กิจกรรม',
@@ -198,6 +188,7 @@ const COPY = {
     close: 'Close',
     shareText: 'A Christmas card from PolarCaptain',
     shareDownloaded: 'Your card image is ready and downloading',
+    editTree: 'Back to edit the Christmas tree',
     home: 'Back home',
     navVillage: 'Home',
     navPhotobooth: 'Activity',
@@ -288,12 +279,15 @@ export default function LetterPage() {
   const [credit, setCredit] = useState('');
   const [treeCards, setTreeCards] = useState<TreeCard[]>([]);
   const [treeOrnaments, setTreeOrnaments] = useState<TreeOrnamentPosition[]>(
-    DEFAULT_TREE_ORNAMENTS,
+    [],
   );
   const [selectedOrnamentIndex, setSelectedOrnamentIndex] = useState<
     number | null
   >(null);
   const [treeBackground, setTreeBackground] = useState(0);
+  const [exportFrameColor, setExportFrameColor] = useState(
+    EXPORT_FRAME_COLORS[0]?.color ?? '#c94c4c',
+  );
   const [selectedTreeCardId, setSelectedTreeCardId] = useState<string | null>(
     null,
   );
@@ -303,6 +297,7 @@ export default function LetterPage() {
   const [savedCardBlob, setSavedCardBlob] = useState<Blob | null>(null);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
   const treeCanvasRef = useRef<HTMLDivElement>(null);
+  const treeArtworkRef = useRef<HTMLDivElement>(null);
   const draggingCardId = useRef<string | null>(null);
   const draggingOrnamentIndex = useRef<number | null>(null);
   const draggingMessage = useRef(false);
@@ -334,7 +329,21 @@ export default function LetterPage() {
     if (storedOrnaments) {
       try {
         const parsed = JSON.parse(storedOrnaments) as TreeOrnamentPosition[];
-        if (Array.isArray(parsed)) setTreeOrnaments(parsed);
+        if (Array.isArray(parsed)) {
+          const normalized = parsed.map((ornament, index) => ({
+            ...ornament,
+            type: ornament.type ?? 'emoji',
+            value:
+              typeof ornament.value === 'number'
+                ? ornament.value
+                : index % TREE_DECORATIONS.length,
+          }));
+          setTreeOrnaments(normalized);
+          window.localStorage.setItem(
+            TREE_ORNAMENTS_STORAGE_KEY,
+            JSON.stringify(normalized),
+          );
+        }
       } catch {
         window.localStorage.removeItem(TREE_ORNAMENTS_STORAGE_KEY);
       }
@@ -489,20 +498,21 @@ export default function LetterPage() {
     setStep(2);
   };
 
-  const requestClearAllCards = () => {
-    if (treeCards.length) setDeleteTarget({ type: 'all' });
-  };
-
   const startOverFromSuccess = () => {
     window.localStorage.removeItem(TREE_CARDS_STORAGE_KEY);
     window.localStorage.removeItem(TREE_ORNAMENTS_STORAGE_KEY);
     window.localStorage.removeItem(TREE_BACKGROUND_STORAGE_KEY);
     if (savedImageUrl) URL.revokeObjectURL(savedImageUrl);
     setTreeCards([]);
-    setTreeOrnaments(DEFAULT_TREE_ORNAMENTS);
+    setTreeOrnaments([]);
     setTreeBackground(0);
+    setExportFrameColor(EXPORT_FRAME_COLORS[0]?.color ?? '#c94c4c');
+    setTreeDecoration(0);
+    setSelectedCard(0);
     setSelectedTreeCardId(null);
     setSelectedOrnamentIndex(null);
+    setDeleteTarget(null);
+    setAlertMessage(null);
     setMessage('');
     setMessagePosition({ left: 50, top: 58 });
     setMessageFontScale(1);
@@ -512,6 +522,15 @@ export default function LetterPage() {
     setHasSavedCard(false);
     setStep(1);
     window.location.assign('/');
+  };
+
+  const editTreeFromSuccess = () => {
+    if (savedImageUrl) URL.revokeObjectURL(savedImageUrl);
+    setSavedImageUrl(null);
+    setSavedCardBlob(null);
+    setHasSavedCard(false);
+    setAlertMessage(null);
+    setStep(3);
   };
 
   const requestDeleteOrnament = (index: number) => {
@@ -562,8 +581,8 @@ export default function LetterPage() {
     event: ReactPointerEvent<HTMLDivElement>,
     cardId: string,
   ) => {
-    const canvas = treeCanvasRef.current;
-    if (!canvas) return;
+    const artwork = treeArtworkRef.current;
+    if (!artwork) return;
     const cardRect = event.currentTarget.getBoundingClientRect();
     draggingCardId.current = cardId;
     draggingOrnamentIndex.current = null;
@@ -595,6 +614,7 @@ export default function LetterPage() {
   useEffect(() => {
     const moveCard = (event: PointerEvent) => {
       const canvas = treeCanvasRef.current;
+      const artwork = treeArtworkRef.current;
       const cardPreview = cardPreviewRef.current;
       if (draggingMessage.current && cardPreview) {
         const cardRect = cardPreview.getBoundingClientRect();
@@ -621,10 +641,11 @@ export default function LetterPage() {
       }
       if (
         !canvas ||
+        !artwork ||
         (!draggingCardId.current && draggingOrnamentIndex.current === null)
       )
         return;
-      const canvasRect = canvas.getBoundingClientRect();
+      const canvasRect = artwork.getBoundingClientRect();
       const nextLeft = Math.min(
         88,
         Math.max(
@@ -686,7 +707,7 @@ export default function LetterPage() {
     };
   }, []);
 
-  const createTreeBlob = async () => {
+  const createTreeBlob = async (frameColor = exportFrameColor) => {
     const preview = treeCanvasRef.current;
     if (preview) {
       preview.classList.add('letter-tree-canvas--export');
@@ -709,31 +730,36 @@ export default function LetterPage() {
       if (!context) return;
       context.fillStyle = '#fffaf0';
       context.fillRect(0, 0, canvas.width, canvas.height);
+      context.strokeStyle = frameColor;
+      context.lineWidth = 24;
+      context.beginPath();
+      context.roundRect(12, 12, canvas.width - 24, canvas.height - 24, 36);
+      context.stroke();
       const previewImage = await loadImage(previewUrl);
-      context.drawImage(previewImage, 90, 120, 900, 1200);
+      context.drawImage(previewImage, 90, 120, 900, 1300);
       context.fillStyle = '#6f1d1b';
-      context.font = '34px "SleepyBear", cursive';
+      context.font = '36px "Itim-Regular", cursive';
       context.textAlign = 'center';
       drawWrappedText(
         context,
         treeCards[0]?.message ?? message,
         canvas.width / 2,
-        1385,
+        1460,
         760,
-        42,
+        44,
       );
-      context.fillStyle = '#6f1d1b';
-      context.font = 'bold 38px sans-serif';
-      context.textAlign = 'center';
-      context.fillText('◎ polarcaptain', canvas.width / 2, 1500);
       if (treeCards[0]?.credit) {
         context.font = '34px "SleepyBear", cursive';
         context.fillText(
           `christmastree decoration by ${treeCards[0].credit}`,
           canvas.width / 2,
-          1740,
+          1680,
         );
       }
+      context.fillStyle = '#6f1d1b';
+      context.font = 'bold 38px sans-serif';
+      context.textAlign = 'center';
+      context.fillText('◎ polarcaptain', canvas.width / 2, 1800);
       return new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, 'image/png'),
       );
@@ -745,56 +771,80 @@ export default function LetterPage() {
     if (!context) return;
     context.fillStyle = '#fffaf0';
     context.fillRect(0, 0, canvas.width, canvas.height);
-    const frame = { left: 90, top: 120, width: 900, height: 1200 };
+    context.strokeStyle = frameColor;
+    context.lineWidth = 24;
+    context.beginPath();
+    context.roundRect(12, 12, canvas.width - 24, canvas.height - 24, 36);
+    context.stroke();
+    const frame = { left: 90, top: 120, width: 900, height: 1300 };
     context.save();
     context.beginPath();
     context.roundRect(frame.left, frame.top, frame.width, frame.height, 42);
     context.clip();
-    context.fillStyle = selectedTreeBackground.base;
-    context.fillRect(frame.left, frame.top, frame.width, frame.height);
-    context.strokeStyle = selectedTreeBackground.stripe;
-    context.lineWidth = 48;
-    for (
-      let x = frame.left - frame.height;
-      x < frame.left + frame.width;
-      x += 96
-    ) {
-      context.beginPath();
-      context.moveTo(x, frame.top + frame.height);
-      context.lineTo(x + frame.height, frame.top);
-      context.stroke();
+    if (selectedTreeBackground.image) {
+      const backgroundImage = await loadImage(selectedTreeBackground.image);
+      const backgroundScale = Math.max(
+        frame.width / backgroundImage.width,
+        frame.height / backgroundImage.height,
+      );
+      const backgroundWidth = backgroundImage.width * backgroundScale;
+      const backgroundHeight = backgroundImage.height * backgroundScale;
+      context.drawImage(
+        backgroundImage,
+        frame.left + (frame.width - backgroundWidth) / 2,
+        frame.top + (frame.height - backgroundHeight) / 2,
+        backgroundWidth,
+        backgroundHeight,
+      );
+    } else {
+      context.fillStyle = selectedTreeBackground.base;
+      context.fillRect(frame.left, frame.top, frame.width, frame.height);
+      context.strokeStyle = selectedTreeBackground.stripe;
+      context.lineWidth = 48;
+      for (
+        let x = frame.left - frame.height;
+        x < frame.left + frame.width;
+        x += 96
+      ) {
+        context.beginPath();
+        context.moveTo(x, frame.top + frame.height);
+        context.lineTo(x + frame.height, frame.top);
+        context.stroke();
+      }
     }
     const treeImage = await loadImage('/christmastree-default.png');
+    const treeAreaHeight = frame.height - 100;
+    const treeAreaTop = frame.top + 50;
     const treeScale = Math.min(
       frame.width / treeImage.width,
-      frame.height / treeImage.height,
+      treeAreaHeight / treeImage.height,
     );
     const treeWidth = treeImage.width * treeScale;
     const treeHeight = treeImage.height * treeScale;
     context.drawImage(
       treeImage,
       frame.left + (frame.width - treeWidth) / 2,
-      frame.top + (frame.height - treeHeight) / 2,
+      treeAreaTop + (treeAreaHeight - treeHeight) / 2,
       treeWidth,
       treeHeight,
     );
     context.restore();
 
     context.fillStyle = '#6f1d1b';
-    context.font = '34px "SleepyBear", cursive';
+    context.font = '36px "Itim-Regular", cursive';
     context.textAlign = 'center';
     drawWrappedText(
       context,
       treeCards[0]?.message ?? message,
       canvas.width / 2,
-      1385,
+      1460,
       760,
-      42,
+      44,
     );
 
-    for (const ornament of treeOrnaments) {
+    for (const [index, ornament] of treeOrnaments.entries()) {
       const x = frame.left + (ornament.left / 100) * frame.width;
-      const y = frame.top + (ornament.top / 100) * frame.height;
+      const y = treeAreaTop + (ornament.top / 100) * treeAreaHeight;
       if (ornament.type === 'card') {
         const ornamentImage = await loadImage(
           CARD_ORNAMENT_IMAGES[ornament.value ?? 0] ??
@@ -820,9 +870,10 @@ export default function LetterPage() {
         context.arc(x, y, size / 2, 0, Math.PI * 2);
         context.stroke();
       } else {
-        context.font = '48px "LINE Seed Sans TH", sans-serif';
+        context.font = '48px "Itim-Regular", cursive';
         context.fillText(
-          TREE_DECORATIONS[ornament.value ?? treeDecoration] ?? '',
+          TREE_DECORATIONS[ornament.value ?? index % TREE_DECORATIONS.length] ??
+            '',
           x - 24,
           y + 18,
         );
@@ -838,9 +889,9 @@ export default function LetterPage() {
         ((treeCard.left ?? [24, 50, 73, 36, 62, 15][index % 6] ?? 24) / 100) *
           frame.width;
       const y =
-        frame.top +
+        treeAreaTop +
         ((treeCard.top ?? [27, 34, 23, 49, 53, 43][index % 6] ?? 27) / 100) *
-          frame.height;
+          treeAreaHeight;
       const cardImage = await loadImage(
         CARD_IMAGES[treeCard.card] ?? CARD_IMAGES[0] ?? '',
       );
@@ -850,7 +901,7 @@ export default function LetterPage() {
       context.translate(-cardWidth / 2, -cardHeight / 2);
       context.drawImage(cardImage, 0, 0, cardWidth, cardHeight);
       context.fillStyle = '#432821';
-      context.font = `${14 * scale}px "LINE Seed Sans TH", sans-serif`;
+      context.font = `${14 * scale}px "Itim-Regular", cursive`;
       context.textAlign = 'center';
       drawWrappedText(
         context,
@@ -866,7 +917,7 @@ export default function LetterPage() {
     context.fillStyle = '#6f1d1b';
     context.font = 'bold 38px sans-serif';
     context.textAlign = 'center';
-    const creditY = 1500;
+    const creditY = 1800;
     const iconX = canvas.width / 2 - 150;
     context.strokeStyle = '#9b3d3d';
     context.lineWidth = 8;
@@ -886,7 +937,7 @@ export default function LetterPage() {
       context.fillText(
         `christmastree decoration by ${treeCards[0]?.credit ?? credit}`,
         canvas.width / 2,
-        1740,
+        1680,
       );
     }
     return new Promise<Blob | null>((resolve) =>
@@ -904,6 +955,15 @@ export default function LetterPage() {
     setHasSavedCard(true);
     setStep(4);
     setAlertMessage(copy.saveTagHint);
+  };
+
+  const updateSavedFrameColor = async (color: string) => {
+    setExportFrameColor(color);
+    const blob = await createTreeBlob(color);
+    if (!blob) return;
+    if (savedImageUrl) URL.revokeObjectURL(savedImageUrl);
+    setSavedCardBlob(blob);
+    setSavedImageUrl(URL.createObjectURL(blob));
   };
 
   const downloadSavedCard = () => {
@@ -1149,12 +1209,39 @@ export default function LetterPage() {
           <div className="letter-panel letter-success-panel">
             <h2>{copy.saveSuccess}</h2>
             <p>{copy.saveSuccessHint}</p>
-            <img
-              className="letter-success-image"
-              src={savedImageUrl}
-              alt={copy.saveSuccess}
-            />
+            <div className="letter-success-preview-layout">
+              <img
+                className="letter-success-image"
+                src={savedImageUrl}
+                alt={copy.saveSuccess}
+              />
+              <div className="letter-success-frame-picker">
+                <h3>เลือกสีกรอบรูป</h3>
+                <div className="letter-success-frame-picker__options">
+                  {EXPORT_FRAME_COLORS.map((frame) => (
+                    <button
+                      aria-label={`กรอบสี${frame.label}`}
+                      aria-pressed={exportFrameColor === frame.color}
+                      className={`letter-success-frame-picker__option ${exportFrameColor === frame.color ? 'letter-success-frame-picker__option--active' : ''}`}
+                      key={frame.color}
+                      onClick={() => void updateSavedFrameColor(frame.color)}
+                      style={{ backgroundColor: frame.color }}
+                      type="button"
+                    >
+                      <span className="sr-only">{frame.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
             <div className="letter-panel-actions">
+              <button
+                className="doodle-button px-6 py-2 font-bold"
+                onClick={editTreeFromSuccess}
+                type="button"
+              >
+                ← {copy.editTree}
+              </button>
               <button
                 className="doodle-button doodle-button--dark px-6 py-2 font-bold"
                 onClick={downloadSavedCard}
@@ -1193,146 +1280,166 @@ export default function LetterPage() {
                   setSelectedOrnamentIndex(null);
                 }}
                 ref={treeCanvasRef}
-                style={{
-                  backgroundColor: selectedTreeBackground.base,
-                  backgroundImage: `repeating-linear-gradient(135deg, transparent 0 1.25rem, ${selectedTreeBackground.stripe} 1.25rem 2.5rem)`,
-                }}
               >
-                <img
-                  className="letter-tree-canvas__image"
-                  src="/christmastree-default.png"
-                  alt="ต้นคริสต์มาส"
+                <div
+                  aria-hidden="true"
+                  className="letter-tree-canvas__background"
+                  style={{
+                    backgroundColor: selectedTreeBackground.base,
+                    backgroundImage: selectedTreeBackground.image
+                      ? `url(${selectedTreeBackground.image})`
+                      : `repeating-linear-gradient(135deg, transparent 0 1.25rem, ${selectedTreeBackground.stripe} 1.25rem 2.5rem)`,
+                    backgroundPosition: 'center',
+                    backgroundSize: selectedTreeBackground.image
+                      ? 'cover'
+                      : 'auto',
+                  }}
                 />
-                {treeOrnaments.map((position, index) => (
-                  <span
-                    className={`letter-tree-ornament ${position.type === 'card' ? 'letter-tree-ornament--card' : ''} ${selectedOrnamentIndex === index ? 'letter-tree-ornament--selected' : ''}`}
-                    key={index}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      if (dragMoved.current) {
-                        dragMoved.current = false;
-                        return;
-                      }
-                      setSelectedOrnamentIndex(index);
-                    }}
-                    onPointerDown={(event) =>
-                      handleOrnamentPointerDown(event, index)
-                    }
-                    style={
-                      {
-                        left: `${position.left}%`,
-                        top: `${position.top}%`,
-                        '--ornament-delay': `${index * 0.12}s`,
-                      } as CSSProperties
-                    }
-                  >
-                    {position.type === 'card' ? (
-                      <img
-                        className="letter-tree-card-ornament__image"
-                        src={
-                          CARD_ORNAMENT_IMAGES[position.value ?? 0] ??
-                          CARD_ORNAMENT_IMAGES[0]
+                <div
+                  className="letter-tree-canvas__artwork"
+                  ref={treeArtworkRef}
+                >
+                  <div className="letter-tree-canvas__tree-layer">
+                    <img
+                      className="letter-tree-canvas__image"
+                      src="/christmastree-default.png"
+                      alt="ต้นคริสต์มาส"
+                    />
+                  </div>
+                  {treeOrnaments.map((position, index) => (
+                    <span
+                      className={`letter-tree-ornament ${position.type === 'card' ? 'letter-tree-ornament--card' : ''} ${selectedOrnamentIndex === index ? 'letter-tree-ornament--selected' : ''}`}
+                      key={index}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (dragMoved.current) {
+                          dragMoved.current = false;
+                          return;
                         }
-                        alt=""
-                      />
-                    ) : (
-                      TREE_DECORATIONS[position.value ?? treeDecoration]
-                    )}
-                    {selectedOrnamentIndex === index && (
-                      <button
-                        aria-label={copy.deleteSelected}
-                        className="letter-object-delete"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          requestDeleteOrnament(index);
-                        }}
-                        onPointerDown={(event) => event.stopPropagation()}
-                        type="button"
-                      >
-                        ×
-                      </button>
-                    )}
-                  </span>
-                ))}
-                {treeCards.map((treeCard, index) => (
-                  <div
-                    aria-label={`${copy.selected} ${index + 1}`}
-                    className={`letter-hanging-card ${selectedTreeCardId === treeCard.id ? 'letter-hanging-card--selected' : ''}`}
-                    key={treeCard.id}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      if (dragMoved.current) {
-                        dragMoved.current = false;
-                        return;
+                        setSelectedOrnamentIndex(index);
+                      }}
+                      onPointerDown={(event) =>
+                        handleOrnamentPointerDown(event, index)
                       }
-                      setSelectedTreeCardId(treeCard.id);
-                    }}
-                    onPointerDown={(event) =>
-                      handleCardPointerDown(event, treeCard.id)
-                    }
-                    role="button"
-                    tabIndex={0}
-                    style={
-                      {
-                        '--card-left': `${treeCard.left ?? [24, 50, 73, 36, 62, 15][index % 6]}%`,
-                        '--card-top': `${treeCard.top ?? [27, 34, 23, 49, 53, 43][index % 6]}%`,
-                        '--card-rotate': `${[-8, 5, -4, 7, -6, 3][index % 6]}deg`,
-                        '--card-scale': treeCard.scale ?? 1,
-                        '--card-aspect':
-                          treeCard.cardAspectRatio ?? 2480 / 3496,
-                      } as CSSProperties
-                    }
-                  >
-                    <span className="letter-hanging-card__inner">
-                      <span className="letter-hanging-card__face letter-hanging-card__face--front">
+                      style={
+                        {
+                          left: `${position.left}%`,
+                          top: `${position.top}%`,
+                          '--ornament-delay': `${index * 0.12}s`,
+                        } as CSSProperties
+                      }
+                    >
+                      {position.type === 'card' ? (
                         <img
-                          src={CARD_IMAGES[treeCard.card] ?? CARD_IMAGES[0]}
+                          className="letter-tree-card-ornament__image"
+                          src={
+                            CARD_ORNAMENT_IMAGES[position.value ?? 0] ??
+                            CARD_ORNAMENT_IMAGES[0]
+                          }
                           alt=""
                         />
-                        <span
-                          className="letter-hanging-card__message"
-                          style={
-                            {
-                              left: `${treeCard.messageLeft ?? 50}%`,
-                              top: `${treeCard.messageTop ?? 58}%`,
-                              '--message-scale': treeCard.messageFontScale ?? 1,
-                            } as CSSProperties
-                          }
-                        >
-                          {treeCard.message}
-                        </span>
-                      </span>
-                    </span>
-                    {selectedTreeCardId === treeCard.id && (
-                      <>
+                      ) : (
+                        TREE_DECORATIONS[
+                          position.value ?? index % TREE_DECORATIONS.length
+                        ]
+                      )}
+                      {selectedOrnamentIndex === index && (
                         <button
                           aria-label={copy.deleteSelected}
-                          className="letter-object-delete letter-object-delete--card"
+                          className="letter-object-delete"
                           onClick={(event) => {
                             event.stopPropagation();
-                            requestDeleteSelectedCard();
+                            requestDeleteOrnament(index);
                           }}
                           onPointerDown={(event) => event.stopPropagation()}
                           type="button"
                         >
                           ×
                         </button>
-                        <button
-                          aria-label={copy.editCard}
-                          className="letter-object-edit letter-object-edit--card"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            editTreeCard(treeCard);
-                          }}
-                          onPointerDown={(event) => event.stopPropagation()}
-                          type="button"
-                        >
-                          <ModeEditIcon fontSize="small" aria-hidden="true" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                ))}
+                      )}
+                    </span>
+                  ))}
+                  {treeCards.map((treeCard, index) => (
+                    <div
+                      aria-label={`${copy.selected} ${index + 1}`}
+                      className={`letter-hanging-card ${selectedTreeCardId === treeCard.id ? 'letter-hanging-card--selected' : ''}`}
+                      key={treeCard.id}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (dragMoved.current) {
+                          dragMoved.current = false;
+                          return;
+                        }
+                        setSelectedTreeCardId(treeCard.id);
+                      }}
+                      onPointerDown={(event) =>
+                        handleCardPointerDown(event, treeCard.id)
+                      }
+                      role="button"
+                      tabIndex={0}
+                      style={
+                        {
+                          '--card-left': `${treeCard.left ?? [24, 50, 73, 36, 62, 15][index % 6]}%`,
+                          '--card-top': `${treeCard.top ?? [27, 34, 23, 49, 53, 43][index % 6]}%`,
+                          '--card-rotate': `${[-8, 5, -4, 7, -6, 3][index % 6]}deg`,
+                          '--card-scale': treeCard.scale ?? 1,
+                          '--card-aspect':
+                            treeCard.cardAspectRatio ?? 2480 / 3496,
+                        } as CSSProperties
+                      }
+                    >
+                      <span className="letter-hanging-card__inner">
+                        <span className="letter-hanging-card__face letter-hanging-card__face--front">
+                          <img
+                            src={CARD_IMAGES[treeCard.card] ?? CARD_IMAGES[0]}
+                            alt=""
+                          />
+                          <span
+                            className="letter-hanging-card__message"
+                            style={
+                              {
+                                left: `${treeCard.messageLeft ?? 50}%`,
+                                top: `${treeCard.messageTop ?? 58}%`,
+                                '--message-scale':
+                                  treeCard.messageFontScale ?? 1,
+                              } as CSSProperties
+                            }
+                          >
+                            {treeCard.message}
+                          </span>
+                        </span>
+                      </span>
+                      {selectedTreeCardId === treeCard.id && (
+                        <>
+                          <button
+                            aria-label={copy.deleteSelected}
+                            className="letter-object-delete letter-object-delete--card"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              requestDeleteSelectedCard();
+                            }}
+                            onPointerDown={(event) => event.stopPropagation()}
+                            type="button"
+                          >
+                            ×
+                          </button>
+                          <button
+                            aria-label={copy.editCard}
+                            className="letter-object-edit letter-object-edit--card"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              editTreeCard(treeCard);
+                            }}
+                            onPointerDown={(event) => event.stopPropagation()}
+                            type="button"
+                          >
+                            <ModeEditIcon fontSize="small" aria-hidden="true" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
               <aside className="letter-tree-controls">
                 <h2>{copy.treeDecoration}</h2>
@@ -1374,7 +1481,11 @@ export default function LetterPage() {
                         onClick={() => chooseTreeBackground(index)}
                         style={{
                           backgroundColor: background.base,
-                          backgroundImage: `repeating-linear-gradient(135deg, transparent 0 0.55rem, ${background.stripe} 0.55rem 1.1rem)`,
+                          backgroundImage: background.image
+                            ? `url(${background.image})`
+                            : `repeating-linear-gradient(135deg, transparent 0 0.55rem, ${background.stripe} 0.55rem 1.1rem)`,
+                          backgroundPosition: 'center',
+                          backgroundSize: background.image ? 'cover' : 'auto',
                         }}
                         type="button"
                       />
@@ -1422,22 +1533,6 @@ export default function LetterPage() {
                     type="button"
                   >
                     ↻ {copy.resetOrnaments}
-                  </button>
-                  <button
-                    className="doodle-button px-4 py-2 font-bold"
-                    disabled={!selectedTreeCard}
-                    onClick={requestDeleteSelectedCard}
-                    type="button"
-                  >
-                    {copy.deleteSelected}
-                  </button>
-                  <button
-                    className="doodle-button doodle-button--danger px-4 py-2 font-bold"
-                    disabled={!treeCards.length}
-                    onClick={requestClearAllCards}
-                    type="button"
-                  >
-                    {copy.clearAll}
                   </button>
                 </div>
                 <div className="letter-panel-actions">

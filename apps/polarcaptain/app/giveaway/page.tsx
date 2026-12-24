@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 
 type Language = 'th' | 'en';
 const LANGUAGE_STORAGE_KEY = 'polarcaptain-language';
-const DEFAULT_PREVIEW = 'SleepyBear is a cozy little typeface ✦';
 const COPY = {
   th: {
     languageLabel: 'เลือกภาษา',
@@ -12,12 +11,9 @@ const COPY = {
     englishLabel: 'ภาษาอังกฤษ',
     back: '← กลับหน้าแรก',
     kicker: 'ของขวัญเล็ก ๆ จาก PolarCaptain',
-    intro: 'ลองพิมพ์ข้อความของคุณ แล้วดูว่า SleepyBear จะหน้าตาเป็นอย่างไร',
-    inputLabel: 'พิมพ์ข้อความสำหรับพรีวิว',
-    fallback: 'SleepyBear',
-    download: 'ดาวน์โหลด SleepyBear',
+    comingSoonTitle: 'เดี๋ยวจะมาแจกเร็ว ๆ นี้',
+    intro: 'เดี๋ยวจะมาแจกเร็ว ๆ นี้ ฝากติดตามด้วยน้า',
     home: 'กลับหน้าแรก',
-    note: 'ไฟล์ฟอนต์:',
     navVillage: 'หน้าแรก',
     navPhotobooth: 'กิจกรรม',
     navGiveaway: 'ของขวัญ',
@@ -29,12 +25,9 @@ const COPY = {
     englishLabel: 'English',
     back: '← Back home',
     kicker: 'A little gift from PolarCaptain',
-    intro: 'Type your own message and see what SleepyBear looks like.',
-    inputLabel: 'Type a message to preview',
-    fallback: 'SleepyBear',
-    download: 'Download SleepyBear',
+    comingSoonTitle: 'Coming soon',
+    intro: 'The font giveaway is coming soon. Stay tuned!',
     home: 'Back home',
-    note: 'Font file:',
     navVillage: 'Home',
     navPhotobooth: 'Activity',
     navGiveaway: 'Gifts',
@@ -79,7 +72,6 @@ function LanguageSwitcher({
 }
 
 export default function GiveawayPage() {
-  const [previewText, setPreviewText] = useState(DEFAULT_PREVIEW);
   const [language, setLanguage] = useState<Language>('th');
   const [languageLoaded, setLanguageLoaded] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false);
@@ -156,42 +148,14 @@ export default function GiveawayPage() {
           {copy.kicker}
         </p>
         <h1 className="giveaway-title mt-4" id="giveaway-title">
-          SleepyBear
+          {copy.comingSoonTitle}
         </h1>
         <p className="giveaway-intro">{copy.intro}</p>
-        <div className="giveaway-card">
-          <label className="giveaway-label" htmlFor="font-preview-input">
-            {copy.inputLabel}
-          </label>
-          <textarea
-            className="giveaway-input"
-            id="font-preview-input"
-            onChange={(event) => setPreviewText(event.target.value)}
-            rows={3}
-            value={previewText}
-          />
-          <div aria-live="polite" className="giveaway-preview">
-            {previewText || copy.fallback}
-          </div>
-        </div>
         <div className="giveaway-actions">
-          <a
-            className="doodle-button doodle-button--dark px-7 py-3 font-bold"
-            download="sleepybear.ttf"
-            href="/fonts/sleepybear.ttf"
-          >
-            <span className="doodle-icon" aria-hidden="true">
-              ↓
-            </span>
-            {copy.download}
-          </a>
           <a className="doodle-button px-7 py-3 font-bold" href="/">
             {copy.home}
           </a>
         </div>
-        <p className="giveaway-note">
-          {copy.note} <code>sleepybear.ttf</code>
-        </p>
       </section>
     </main>
   );

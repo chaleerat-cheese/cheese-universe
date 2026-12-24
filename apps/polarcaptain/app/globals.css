@@ -25,6 +25,13 @@ html {
   font-style: normal;
   font-weight: 400;
 }
+@font-face {
+  font-family: 'Itim-Regular';
+  src: url('/fonts/Itim-Regular.ttf') format('truetype');
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
 body {
   @apply bg-[#f8f0df] text-[#432821];
   font-family: 'SleepyBear', system-ui, sans-serif;
@@ -291,10 +298,14 @@ h3 {
 }
 .giveaway-content {
   width: min(100%, 52rem);
-  margin: 0 auto;
+  min-height: calc(100vh - 12rem);
+  margin: clamp(2rem, 6vw, 4rem) auto;
   padding: clamp(3rem, 8vw, 7rem) clamp(1rem, 4vw, 2.5rem);
   border-radius: 20px;
   background: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   text-align: center;
 }
 .giveaway-page {
@@ -313,9 +324,13 @@ h3 {
 .giveaway-title {
   color: #6f1d1b;
   font-family: 'SleepyBear', cursive;
-  font-size: clamp(4rem, 13vw, 8rem);
+  font-size: clamp(2.75rem, 8vw, 5rem);
   font-weight: 400;
   line-height: 0.95;
+}
+.giveaway-page .giveaway-title,
+.giveaway-page .giveaway-intro {
+  font-family: 'Itim-Regular', cursive;
 }
 .letter-title {
   font-family: 'LINE Seed Sans TH', system-ui, sans-serif;
@@ -716,7 +731,7 @@ h3 {
   width: 76%;
   cursor: grab;
   color: #432821;
-  font-family: 'SleepyBear', cursive;
+  font-family: 'Itim-Regular', cursive;
   font-size: clamp(0.9rem, 2.5vw, 1.25rem);
   line-height: 1.45;
   text-align: center;
@@ -744,7 +759,7 @@ h3 {
   background: #fff;
   color: #432821;
   padding: 1rem;
-  font-family: 'LINE Seed Sans TH', system-ui, sans-serif;
+  font-family: 'Itim-Regular', cursive;
   line-height: 1.6;
   outline: none;
 }
@@ -922,16 +937,12 @@ h3 {
   width: 100%;
   height: auto;
   min-height: 0;
+  box-sizing: content-box;
   aspect-ratio: 3 / 4;
   overflow: hidden;
   border-radius: 24px;
-  background: #f7e9c7;
-  background-image: repeating-linear-gradient(
-    90deg,
-    #b8dbe8 0 1.8rem,
-    #b8dbe8 1.8rem 2.2rem,
-    #f7e9c7 2.2rem 4rem
-  );
+  background: transparent;
+  padding-block: 50px;
   touch-action: none;
 }
 .letter-tree-canvas--export
@@ -959,11 +970,73 @@ h3 {
   border-radius: 24px;
   box-shadow: 6px 7px 0 #b8d7e5;
 }
+.letter-success-preview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 30rem) auto;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.5rem, 5vw, 3rem);
+}
+.letter-success-preview-layout .letter-success-image {
+  width: 100%;
+}
+.letter-success-frame-picker {
+  min-width: 8rem;
+  text-align: left;
+}
+.letter-success-frame-picker h3 {
+  margin: 0 0 1rem;
+  color: #6f1d1b;
+  font-family: 'LINE Seed Sans TH', system-ui, sans-serif;
+  font-size: 1rem;
+}
+.letter-success-frame-picker__options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.letter-success-frame-picker__option {
+  width: 3.75rem;
+  height: 3.75rem;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 2px 3px 0 rgba(67, 40, 33, 0.2);
+}
+.letter-success-frame-picker__option--active {
+  border-color: #fffaf0;
+  outline: 3px solid #6f1d1b;
+  outline-offset: 2px;
+}
+.letter-tree-canvas__background {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+}
+.letter-tree-canvas__artwork {
+  position: absolute;
+  z-index: 1;
+  top: 50px;
+  left: 0;
+  width: 100%;
+  height: calc(100% - 100px);
+  aspect-ratio: 3 / 4;
+}
+.letter-tree-canvas__tree-layer {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .letter-tree-canvas__image {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
+  pointer-events: none;
 }
 .letter-tree-ornament {
   position: absolute;
@@ -1474,7 +1547,7 @@ h3 {
   left: 50%;
   width: 76%;
   color: #432821;
-  font-family: 'SleepyBear', cursive;
+  font-family: 'Itim-Regular', cursive;
   font-size: 0.65rem;
   line-height: 1.35;
   text-align: center;
@@ -2211,6 +2284,16 @@ h3 {
   }
   .letter-tree-canvas {
     min-height: 0;
+  }
+  .letter-success-preview-layout {
+    grid-template-columns: 1fr;
+  }
+  .letter-success-frame-picker {
+    text-align: center;
+  }
+  .letter-success-frame-picker__options {
+    flex-direction: row;
+    justify-content: center;
   }
   .letter-designer__preview {
     min-height: 0;
