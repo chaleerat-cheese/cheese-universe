@@ -135,6 +135,7 @@ const COPY = {
     saveTagHint:
       'ฝากแท็กมาอวดที่ IG: polarcaptain\nหรือ IG: bbbabycheese ด้วยน้า',
     downloadImage: 'ดาวน์โหลดรูปภาพ',
+    loading: 'กำลังเตรียมรูปภาพให้พร้อม...',
     close: 'ปิด',
     shareText: 'การ์ดคริสต์มาสจาก PolarCaptain',
     shareDownloaded: 'สร้างรูปการ์ดแล้ว กำลังดาวน์โหลดให้คุณ',
@@ -196,6 +197,7 @@ const COPY = {
     saveSuccessHint: 'Your Christmas tree image is ready to share.',
     saveTagHint: 'Tag us on IG: polarcaptain or IG: bbbabycheese ✦',
     downloadImage: 'Download image',
+    loading: 'Preparing your images...',
     close: 'Close',
     shareText: 'A Christmas card from PolarCaptain',
     shareDownloaded: 'Your card image is ready and downloading',
@@ -280,6 +282,7 @@ function drawWrappedText(
 export default function LetterPage() {
   const [language, setLanguage] = useState<Language>('th');
   const [languageLoaded, setLanguageLoaded] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isNavOpen, setIsNavOpen] = useState(false);
   const [step, setStep] = useState(1);
   const [selectedCard, setSelectedCard] = useState(0);
@@ -380,6 +383,31 @@ export default function LetterPage() {
     } catch {
       window.localStorage.removeItem(TREE_CARDS_STORAGE_KEY);
     }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const assets = [
+      '/christmastree-default.png',
+      '/star-bg.png',
+      ...CARD_IMAGES,
+      ...CARD_ORNAMENT_IMAGES,
+      ...CARD_ICON_IMAGES,
+    ];
+
+    void Promise.all(
+      assets.map((source) => loadImage(source).catch(() => null)),
+    )
+      .then(() => {
+        if (active) setIsLoading(false);
+      })
+      .catch(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -1082,7 +1110,20 @@ export default function LetterPage() {
   };
 
   return (
-    <main className="letter-page min-h-screen px-4 py-8 sm:px-8">
+    <main
+      className="letter-page min-h-screen px-4 py-8 sm:px-8"
+      aria-busy={isLoading}
+    >
+      {isLoading && (
+        <div className="letter-loading-dialog" role="status" aria-live="polite">
+          <div className="letter-loading-dialog__card">
+            <div className="letter-loading-dialog__spinner" aria-hidden="true">
+              🎄
+            </div>
+            <p>{copy.loading}</p>
+          </div>
+        </div>
+      )}
       <header
         className="site-nav relative z-10 mx-auto max-w-5xl"
         aria-label="Main navigation"
