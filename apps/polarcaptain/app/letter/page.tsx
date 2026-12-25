@@ -133,7 +133,7 @@ const COPY = {
     saveSuccess: 'บันทึกสำเร็จแล้ว 🎄',
     saveSuccessHint: 'ภาพต้นคริสต์มาสของคุณพร้อมแชร์แล้ว',
     saveTagHint:
-      'ฝากแท็กมาอวดที่ IG: polarcaptain \n หรือ IG: bbbabycheese ด้วยน้า',
+      'ฝากแท็กมาอวดที่ IG: polarcaptain\nหรือ IG: bbbabycheese ด้วยน้า',
     downloadImage: 'ดาวน์โหลดรูปภาพ',
     close: 'ปิด',
     shareText: 'การ์ดคริสต์มาสจาก PolarCaptain',

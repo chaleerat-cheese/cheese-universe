@@ -1058,7 +1058,7 @@ h3 {
   touch-action: none;
   user-select: none;
   will-change: left, top;
-  contain: layout style paint;
+  contain: layout style;
   -webkit-tap-highlight-color: transparent;
 }
 .letter-tree-ornament:active {
@@ -1219,6 +1219,7 @@ h3 {
 .letter-delete-dialog__card p {
   margin: 0.75rem 0 1.25rem;
   font-family: 'LINE Seed Sans TH', system-ui, sans-serif;
+  white-space: pre-line;
 }
 .letter-delete-dialog__close {
   position: absolute;
@@ -1485,7 +1486,7 @@ h3 {
   touch-action: none;
   user-select: none;
   will-change: left, top;
-  contain: layout style paint;
+  contain: layout style;
   -webkit-tap-highlight-color: transparent;
   transform: rotate(var(--card-rotate)) scale(var(--card-scale, 1));
   transform-origin: top center;
