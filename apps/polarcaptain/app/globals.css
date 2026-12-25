@@ -970,6 +970,12 @@ h3 {
   border-radius: 24px;
   box-shadow: 6px 7px 0 #b8d7e5;
 }
+.letter-success-image-link {
+  display: block;
+  width: min(100%, 30rem);
+  margin: 0 auto;
+  -webkit-touch-callout: default;
+}
 .letter-success-preview-layout {
   display: grid;
   grid-template-columns: minmax(0, 30rem) auto;
@@ -978,6 +984,9 @@ h3 {
   gap: clamp(1.5rem, 5vw, 3rem);
 }
 .letter-success-preview-layout .letter-success-image {
+  width: 100%;
+}
+.letter-success-preview-layout .letter-success-image-link {
   width: 100%;
 }
 .letter-success-frame-picker {
@@ -1048,6 +1057,9 @@ h3 {
   animation: ornament-bob 2.8s ease-in-out var(--ornament-delay) infinite;
   touch-action: none;
   user-select: none;
+  will-change: left, top;
+  contain: layout style paint;
+  -webkit-tap-highlight-color: transparent;
 }
 .letter-tree-ornament:active {
   cursor: grabbing;
@@ -1472,6 +1484,9 @@ h3 {
   perspective: 700px;
   touch-action: none;
   user-select: none;
+  will-change: left, top;
+  contain: layout style paint;
+  -webkit-tap-highlight-color: transparent;
   transform: rotate(var(--card-rotate)) scale(var(--card-scale, 1));
   transform-origin: top center;
 }

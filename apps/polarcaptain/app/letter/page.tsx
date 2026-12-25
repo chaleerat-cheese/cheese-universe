@@ -72,6 +72,17 @@ type TreeOrnamentPosition = {
   type?: 'emoji' | 'card';
   value?: number;
 };
+type PendingDragPosition = {
+  left: number;
+  top: number;
+  cardId: string | null;
+  ornamentIndex: number | null;
+};
+
+type PendingMessagePosition = {
+  left: number;
+  top: number;
+};
 const COPY = {
   th: {
     languageLabel: 'เลือกภาษา',
@@ -305,6 +316,10 @@ export default function LetterPage() {
   const cardPreviewRef = useRef<HTMLDivElement>(null);
   const dragOffset = useRef({ x: 0, y: 0 });
   const dragMoved = useRef(false);
+  const pendingDragPosition = useRef<PendingDragPosition | null>(null);
+  const dragFrame = useRef<number | null>(null);
+  const pendingMessagePosition = useRef<PendingMessagePosition | null>(null);
+  const messageFrame = useRef<number | null>(null);
   const copy = COPY[language];
   const selectedTreeBackground = TREE_BACKGROUNDS[treeBackground] ?? {
     base: '#f7e9c7',
@@ -403,6 +418,7 @@ export default function LetterPage() {
     event: ReactPointerEvent<HTMLSpanElement>,
   ) => {
     const messageRect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     draggingMessage.current = true;
     messageDragOffset.current = {
       x: event.clientX - messageRect.left,
@@ -583,6 +599,7 @@ export default function LetterPage() {
   ) => {
     const artwork = treeArtworkRef.current;
     if (!artwork) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     const cardRect = event.currentTarget.getBoundingClientRect();
     draggingCardId.current = cardId;
     draggingOrnamentIndex.current = null;
@@ -600,6 +617,7 @@ export default function LetterPage() {
     index: number,
   ) => {
     const ornamentRect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     draggingCardId.current = null;
     draggingOrnamentIndex.current = index;
     dragOffset.current = {
@@ -636,7 +654,14 @@ export default function LetterPage() {
               100,
           ),
         );
-        setMessagePosition({ left, top });
+        pendingMessagePosition.current = { left, top };
+        if (messageFrame.current === null) {
+          messageFrame.current = window.requestAnimationFrame(() => {
+            const pendingMessage = pendingMessagePosition.current;
+            messageFrame.current = null;
+            if (pendingMessage) setMessagePosition(pendingMessage);
+          });
+        }
         return;
       }
       if (
@@ -665,11 +690,54 @@ export default function LetterPage() {
         ),
       );
       dragMoved.current = true;
-      if (draggingCardId.current) {
+      pendingDragPosition.current = {
+        left: nextLeft,
+        top: nextTop,
+        cardId: draggingCardId.current,
+        ornamentIndex: draggingOrnamentIndex.current,
+      };
+      if (dragFrame.current === null) {
+        dragFrame.current = window.requestAnimationFrame(() => {
+          const pending = pendingDragPosition.current;
+          dragFrame.current = null;
+          if (!pending) return;
+          if (pending.cardId) {
+            setTreeCards((current) =>
+              current.map((card) =>
+                card.id === pending.cardId
+                  ? { ...card, left: pending.left, top: pending.top }
+                  : card,
+              ),
+            );
+          } else if (pending.ornamentIndex !== null) {
+            setTreeOrnaments((current) =>
+              current.map((ornament, index) =>
+                index === pending.ornamentIndex
+                  ? { ...ornament, left: pending.left, top: pending.top }
+                  : ornament,
+              ),
+            );
+          }
+        });
+      }
+    };
+    const releaseCard = () => {
+      const pending = pendingDragPosition.current;
+      const pendingMessage = pendingMessagePosition.current;
+      if (messageFrame.current !== null) {
+        window.cancelAnimationFrame(messageFrame.current);
+        messageFrame.current = null;
+      }
+      if (pendingMessage) setMessagePosition(pendingMessage);
+      if (dragFrame.current !== null) {
+        window.cancelAnimationFrame(dragFrame.current);
+        dragFrame.current = null;
+      }
+      if (pending?.cardId) {
         setTreeCards((current) => {
           const nextCards = current.map((card) =>
-            card.id === draggingCardId.current
-              ? { ...card, left: nextLeft, top: nextTop }
+            card.id === pending.cardId
+              ? { ...card, left: pending.left, top: pending.top }
               : card,
           );
           window.localStorage.setItem(
@@ -678,12 +746,11 @@ export default function LetterPage() {
           );
           return nextCards;
         });
-      } else if (draggingOrnamentIndex.current !== null) {
-        const ornamentIndex = draggingOrnamentIndex.current;
+      } else if (pending && pending.ornamentIndex !== null) {
         setTreeOrnaments((current) => {
           const nextOrnaments = current.map((ornament, index) =>
-            index === ornamentIndex
-              ? { ...ornament, left: nextLeft, top: nextTop }
+            index === pending.ornamentIndex
+              ? { ...ornament, left: pending.left, top: pending.top }
               : ornament,
           );
           window.localStorage.setItem(
@@ -693,17 +760,19 @@ export default function LetterPage() {
           return nextOrnaments;
         });
       }
-    };
-    const releaseCard = () => {
+      pendingDragPosition.current = null;
+      pendingMessagePosition.current = null;
       draggingCardId.current = null;
       draggingOrnamentIndex.current = null;
       draggingMessage.current = false;
     };
     window.addEventListener('pointermove', moveCard);
     window.addEventListener('pointerup', releaseCard);
+    window.addEventListener('pointercancel', releaseCard);
     return () => {
       window.removeEventListener('pointermove', moveCard);
       window.removeEventListener('pointerup', releaseCard);
+      window.removeEventListener('pointercancel', releaseCard);
     };
   }, []);
 
@@ -972,8 +1041,11 @@ export default function LetterPage() {
     const link = document.createElement('a');
     link.href = downloadUrl;
     link.download = 'polarcaptain-christmas-card.png';
+    link.rel = 'noopener';
+    document.body.appendChild(link);
     link.click();
-    URL.revokeObjectURL(downloadUrl);
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
   };
 
   const shareCard = async () => {
@@ -991,8 +1063,11 @@ export default function LetterPage() {
     const link = document.createElement('a');
     link.href = downloadUrl;
     link.download = file.name;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
     link.click();
-    URL.revokeObjectURL(downloadUrl);
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
     setAlertMessage(copy.shareDownloaded);
   };
 
@@ -1210,11 +1285,18 @@ export default function LetterPage() {
             <h2>{copy.saveSuccess}</h2>
             <p>{copy.saveSuccessHint}</p>
             <div className="letter-success-preview-layout">
-              <img
-                className="letter-success-image"
-                src={savedImageUrl}
-                alt={copy.saveSuccess}
-              />
+              <a
+                className="letter-success-image-link"
+                download="polarcaptain-christmas-card.png"
+                href={savedImageUrl}
+              >
+                <img
+                  className="letter-success-image"
+                  src={savedImageUrl}
+                  alt={copy.saveSuccess}
+                  decoding="async"
+                />
+              </a>
               <div className="letter-success-frame-picker">
                 <h3>เลือกสีกรอบรูป</h3>
                 <div className="letter-success-frame-picker__options">
@@ -1304,6 +1386,8 @@ export default function LetterPage() {
                       className="letter-tree-canvas__image"
                       src="/christmastree-default.png"
                       alt="ต้นคริสต์มาส"
+                      decoding="async"
+                      fetchPriority="high"
                     />
                   </div>
                   {treeOrnaments.map((position, index) => (
@@ -1337,6 +1421,7 @@ export default function LetterPage() {
                             CARD_ORNAMENT_IMAGES[0]
                           }
                           alt=""
+                          decoding="async"
                         />
                       ) : (
                         TREE_DECORATIONS[
@@ -1393,6 +1478,7 @@ export default function LetterPage() {
                           <img
                             src={CARD_IMAGES[treeCard.card] ?? CARD_IMAGES[0]}
                             alt=""
+                            decoding="async"
                           />
                           <span
                             className="letter-hanging-card__message"
