@@ -779,6 +779,16 @@ export default function LetterPage() {
   const createTreeBlob = async (frameColor = exportFrameColor) => {
     const preview = treeCanvasRef.current;
     if (preview) {
+      const previewImages = Array.from(
+        preview.querySelectorAll<HTMLImageElement>('img'),
+      );
+      await Promise.all([
+        selectedTreeBackground.image
+          ? loadImage(selectedTreeBackground.image).catch(() => null)
+          : Promise.resolve(),
+        ...previewImages.map((image) => image.decode().catch(() => undefined)),
+        document.fonts?.ready ?? Promise.resolve(),
+      ]);
       preview.classList.add('letter-tree-canvas--export');
       let previewUrl: string;
       try {
