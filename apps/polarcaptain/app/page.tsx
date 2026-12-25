@@ -87,7 +87,9 @@ const COPY = {
     startNext: (number: number) => `Start รูปที่ ${number}`,
     uploadPhotos: 'อัปโหลดรูป',
     uploadPhoto: (number: number) => `อัปโหลดรูปที่ ${number} ใหม่`,
+    uploadHintTitle: 'ก่อนอัปโหลดรูป',
     uploadHint: 'รูปจะถูกครอปให้พอดีช่องโดยไม่ยืดหรือบีบภาพ',
+    continueUpload: 'เลือกรูปภาพ',
     capturedPhotos: 'รูปที่ถ่ายแล้ว',
     browserOnly: 'รูปจะถูกประมวลผลใน browser เท่านั้น และจะไม่ถูกอัปโหลด',
     cameraPreviewMissing: 'ไม่พบ video preview',
@@ -155,7 +157,9 @@ const COPY = {
     startNext: (number: number) => `Start photo ${number}`,
     uploadPhotos: 'Upload photos',
     uploadPhoto: (number: number) => `Upload photo ${number} again`,
+    uploadHintTitle: 'Before uploading',
     uploadHint: 'Images are cropped to fit the photo strip without stretching.',
+    continueUpload: 'Choose images',
     capturedPhotos: 'Captured photos',
     browserOnly:
       'Photos are processed in your browser only and are never uploaded.',
@@ -514,6 +518,7 @@ export default function PolarCaptainPage() {
   const [selectedFilter, setSelectedFilter] = useState<PhotoFilter>('normal');
   const [error, setError] = useState<string | null>(null);
   const [showMobileSaveGuide, setShowMobileSaveGuide] = useState(false);
+  const [showUploadHint, setShowUploadHint] = useState(false);
   const [uploadTargetIndex, setUploadTargetIndex] = useState<number | null>(
     null,
   );
@@ -538,7 +543,11 @@ export default function PolarCaptainPage() {
 
   const openUploadPicker = (targetIndex: number | null = null) => {
     setUploadTargetIndex(targetIndex);
-    window.alert(copy.uploadHint);
+    setShowUploadHint(true);
+  };
+
+  const continueUpload = () => {
+    setShowUploadHint(false);
     uploadInputRef.current?.click();
   };
 
@@ -957,6 +966,45 @@ export default function PolarCaptainPage() {
                     >
                       {copy.understood}
                     </button>
+                  </div>
+                </div>
+              )}
+              {showUploadHint && (
+                <div
+                  aria-labelledby="upload-hint-title"
+                  aria-modal="true"
+                  className="mobile-save-dialog"
+                  role="dialog"
+                >
+                  <div className="mobile-save-dialog__card">
+                    <p className="doodle-label text-sm font-bold uppercase tracking-[0.2em]">
+                      {copy.uploadPhotos}
+                    </p>
+                    <h2
+                      className="mt-3 text-2xl font-black"
+                      id="upload-hint-title"
+                    >
+                      {copy.uploadHintTitle}
+                    </h2>
+                    <p className="mt-3 text-sm leading-7 text-[#795f52]">
+                      {copy.uploadHint}
+                    </p>
+                    <div className="mt-5 flex justify-center gap-2">
+                      <button
+                        className="doodle-button px-5 py-2 font-bold"
+                        onClick={() => setShowUploadHint(false)}
+                        type="button"
+                      >
+                        {copy.understood}
+                      </button>
+                      <button
+                        className="doodle-button doodle-button--dark px-5 py-2 font-bold"
+                        onClick={continueUpload}
+                        type="button"
+                      >
+                        {copy.continueUpload}
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

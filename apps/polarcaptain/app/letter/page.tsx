@@ -98,7 +98,7 @@ const COPY = {
     cardDesign: 'เลือกรูปแบบการ์ด',
     selected: 'ลายที่เลือก',
     choose: 'เลือกลายนี้',
-    messageTitle: 'เขียนข้อความด้านหลังการ์ด',
+    messageTitle: 'เขียนข้อความบนการ์ด',
     messageSize: 'ปรับขนาดตัวอักษร',
     creditLabel: 'christmastree decoration by ...',
     creditPlaceholder: 'ชื่อผู้ทำต้นคริสต์มาส',
@@ -160,7 +160,7 @@ const COPY = {
     cardDesign: 'Choose a card design',
     selected: 'Selected design',
     choose: 'Choose this design',
-    messageTitle: 'Write on the back of the card',
+    messageTitle: 'Write on the card',
     messageSize: 'Adjust text size',
     creditLabel: 'christmastree decoration by ...',
     creditPlaceholder: 'Creator name',
@@ -283,6 +283,7 @@ export default function LetterPage() {
   const [language, setLanguage] = useState<Language>('th');
   const [languageLoaded, setLanguageLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isBackgroundLoading, setIsBackgroundLoading] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false);
   const [step, setStep] = useState(1);
   const [selectedCard, setSelectedCard] = useState(0);
@@ -489,8 +490,21 @@ export default function LetterPage() {
   };
 
   const chooseTreeBackground = (index: number) => {
-    setTreeBackground(index);
-    window.localStorage.setItem(TREE_BACKGROUND_STORAGE_KEY, String(index));
+    const background = TREE_BACKGROUNDS[index];
+    if (!background?.image) {
+      setTreeBackground(index);
+      window.localStorage.setItem(TREE_BACKGROUND_STORAGE_KEY, String(index));
+      return;
+    }
+
+    setIsBackgroundLoading(true);
+    void loadImage(background.image)
+      .catch(() => null)
+      .then(() => {
+        setTreeBackground(index);
+        window.localStorage.setItem(TREE_BACKGROUND_STORAGE_KEY, String(index));
+      })
+      .finally(() => setIsBackgroundLoading(false));
   };
 
   const addCardOrnament = (cardIndex: number) => {
@@ -821,7 +835,7 @@ export default function LetterPage() {
       let previewUrl: string;
       try {
         previewUrl = await toPng(preview, {
-          cacheBust: true,
+          cacheBust: false,
           pixelRatio: 2,
           filter: (node) =>
             !node.classList?.contains('letter-object-delete') &&
@@ -843,7 +857,15 @@ export default function LetterPage() {
       context.roundRect(12, 12, canvas.width - 24, canvas.height - 24, 36);
       context.stroke();
       const previewImage = await loadImage(previewUrl);
-      context.drawImage(previewImage, 90, 120, 900, 1300);
+      const previewHeight = 900 * (previewImage.height / previewImage.width);
+      const previewCropTop = Math.max(0, (previewHeight - 1300) / 2);
+      context.drawImage(
+        previewImage,
+        90,
+        120 - previewCropTop,
+        900,
+        previewHeight,
+      );
       context.fillStyle = '#6f1d1b';
       context.font = '36px "Itim-Regular", cursive';
       context.textAlign = 'center';
@@ -1112,9 +1134,9 @@ export default function LetterPage() {
   return (
     <main
       className="letter-page min-h-screen px-4 py-8 sm:px-8"
-      aria-busy={isLoading}
+      aria-busy={isLoading || isBackgroundLoading}
     >
-      {isLoading && (
+      {(isLoading || isBackgroundLoading) && (
         <div className="letter-loading-dialog" role="status" aria-live="polite">
           <div className="letter-loading-dialog__card">
             <div className="letter-loading-dialog__spinner" aria-hidden="true">
@@ -1420,14 +1442,21 @@ export default function LetterPage() {
                   style={{
                     backgroundColor: selectedTreeBackground.base,
                     backgroundImage: selectedTreeBackground.image
-                      ? `url(${selectedTreeBackground.image})`
+                      ? 'none'
                       : `repeating-linear-gradient(135deg, transparent 0 1.25rem, ${selectedTreeBackground.stripe} 1.25rem 2.5rem)`,
                     backgroundPosition: 'center',
-                    backgroundSize: selectedTreeBackground.image
-                      ? 'cover'
-                      : 'auto',
+                    backgroundSize: 'auto',
                   }}
-                />
+                >
+                  {selectedTreeBackground.image && (
+                    <img
+                      className="letter-tree-canvas__background-image"
+                      src={selectedTreeBackground.image}
+                      alt=""
+                      decoding="async"
+                    />
+                  )}
+                </div>
                 <div
                   className="letter-tree-canvas__artwork"
                   ref={treeArtworkRef}
